@@ -5,7 +5,7 @@ import { materialState, useInventory } from '../lib/inventory/store';
 import InventoryList, { installedSet } from './InventoryList';
 import { fmt, metricsFor, totals } from '../lib/data';
 import { go } from '../lib/nav';
-import { Dot, Icon, Modal } from './ui';
+import { Dot, Icon, Logo, Modal } from './ui';
 import MapView, { type MapPoint, type MapRoute } from './MapView';
 import LocationField from './LocationField';
 
@@ -84,7 +84,9 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
   return (
     <div className="portfolio">
       <header className="topbar">
-        <div className="brand">Reuse Tool</div>
+        <div className="brand">
+          <Logo size={26} /> <span className="brand-name">Reuse Tool</span>
+        </div>
         <div className="seg">
           <button className={view === 'projects' ? 'on' : ''} onClick={() => go('/')}>
             Projects
