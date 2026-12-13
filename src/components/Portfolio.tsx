@@ -3,6 +3,7 @@ import type { Project } from '../lib/types';
 import { createProject, deleteProject, resetDemos, sourceColor } from '../lib/store';
 import { materialState, useInventory } from '../lib/inventory/store';
 import InventoryList, { installedSet } from './InventoryList';
+import { PickSource } from './InventoryBits';
 import { fmt, metricsFor, totals } from '../lib/data';
 import { go } from '../lib/nav';
 import { Dot, Icon, Logo, Modal } from './ui';
@@ -16,6 +17,7 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
   const inv = useInventory();
   const installed = useMemo(() => installedSet(projects), [projects]);
   const [creating, setCreating] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [active, setActive] = useState<string | null>(null);
 
   const all = useMemo(() => {
@@ -91,23 +93,12 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
           <button className={view === 'projects' ? 'on' : ''} onClick={() => go('/')}>
             Projects
           </button>
-          <button className={view === 'map' ? 'on' : ''} onClick={() => go('/map')}>
-            Map
-          </button>
           <button className={view === 'inventory' ? 'on' : ''} onClick={() => go('/inventory')}>
             Inventory
           </button>
         </div>
         <div className="spacer" />
-        {view === 'inventory' ? (
-          <button className="btn primary" onClick={() => go('/inventory/new')}>
-            <Icon name="plus" /> <span className="lbl">Source</span>
-          </button>
-        ) : (
-          <button className="btn primary" onClick={() => setCreating(true)}>
-            <Icon name="plus" /> <span className="lbl">Project</span>
-          </button>
-        )}
+        {/* top right is kept for the profile button */}
       </header>
 
       {view === 'inventory' ? (
@@ -127,6 +118,23 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
           <div><b>{fmt.money(all.saved)}</b><span>Cost saved</span></div>
         </section>
       )}
+
+      <div className="page-actions">
+        {view === 'inventory' ? (
+          <>
+            <button className="btn primary" onClick={() => go('/inventory/new')}>
+              <Icon name="plus" /> Source
+            </button>
+            <button className="btn primary" onClick={() => setPicking(true)} disabled={!inv.sources.some((s) => s.type !== 'depot')}>
+              <Icon name="plus" /> Material
+            </button>
+          </>
+        ) : view === 'projects' ? (
+          <button className="btn primary" onClick={() => setCreating(true)}>
+            <Icon name="plus" /> Project
+          </button>
+        ) : null}
+      </div>
 
       {view === 'inventory' ? (
         <InventoryList projects={projects} />
@@ -198,6 +206,7 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
       )}
 
       {creating && <NewProject onClose={() => setCreating(false)} />}
+      {picking && <PickSource onClose={() => setPicking(false)} />}
     </div>
   );
 }
