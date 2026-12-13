@@ -66,8 +66,7 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
   height: var(--bar); display: flex; align-items: center; gap: 12px; padding: 0 16px;
   border-bottom: 1px solid var(--line); background: #fff; position: relative; z-index: 20;
 }
-.brand { font-weight: 700; font-size: 17px; letter-spacing: -0.02em; margin-right: 8px; display: flex; align-items: center; gap: 7px; }
-.brand .logo { color: #2F5BFF; flex: none; }
+.brand { font-weight: 700; font-size: 17px; letter-spacing: -0.02em; margin-right: 8px; white-space: nowrap; }
 .title { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30vw; margin-right: 6px; }
 .spacer { flex: 1; }
 .progress { position: absolute; top: var(--bar); left: 0; right: 0; height: 3px; z-index: 30; }
@@ -479,7 +478,6 @@ details.more[open] summary { margin-bottom: 12px; }
   .title.wide { max-width: 52vw; }
 }
 @media (max-width: 380px) {
-  .brand-name { display: none; }
   .topbar { gap: 4px; padding: 0 6px; }
   .topbar .icon-btn { width: 32px; }
   .seg button { padding: 0 7px; font-size: 12px; }
