@@ -108,8 +108,8 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 
 /* ---- forms / modal ------------------------------------------------------------ */
 .scrim { position: fixed; inset: 0; background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 100; padding: 16px; }
-.modal { width: 440px; max-width: 100%; max-height: calc(100vh - 32px); overflow: auto; background: #fff; border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12); padding: 20px 22px 22px; }
-.modal.wide { width: 680px; }
+.modal { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; background: #fff; border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12); padding: 20px 22px 22px; }
+.modal.wide { width: min(680px, calc(100vw - 32px)); }
 .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .modal-head h2 { font-size: 20px; }
 .form { display: grid; gap: 14px; }
@@ -301,4 +301,11 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
   .legend { left: 8px; bottom: 8px; font-size: 12px; max-height: 45%; }
   .tools { top: 8px; right: 8px; }
   .import { grid-template-columns: 1fr; }
+}
+@media (max-width: 380px) {
+  .topbar { gap: 4px; padding: 0 6px; }
+  .topbar .icon-btn { width: 32px; }
+  .seg button { padding: 0 7px; font-size: 12px; }
+  .btn { padding: 0 9px; }
+  .title { max-width: 18vw; }
 }
