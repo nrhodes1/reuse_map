@@ -1,0 +1,11 @@
+source_id,name,type,address,lat,lng,year_built,removal_date,notes
+CCM,Clark's Cove Mill,building,"New Bedford, MA",41.6230,-70.9290,1912,2024-03,Textile mill warehouse deconstructed 2024
+LEG,Lincoln Elementary Gymnasium,building,"Worcester, MA",42.2626,-71.8023,1951,2024-07,Gym floor lifted during seismic retrofit
+HOL,Hollis House,building,"Medford, MA",42.4184,-71.1062,1924,2024-05,Single-family house; full deconstruction
+MER,Meridian Building,building,"Providence, RI",41.8240,-71.4128,1988,2024-09,Window replacement during office-to-lab conversion
+BGH,Bolton Grange Hall,building,"Bolton, MA",42.4334,-71.6078,1919,2023-11,Doors removed in 2023 restoration
+RVH,Riverside Hotel,building,"Portland, ME",43.6591,-70.2568,1931,2024-10,Guest room renovation
+KWB,Kiln Works Building,building,"Lowell, MA",42.6334,-71.3162,1906,2024-04,Brick mill building; hand-cleaned on site
+NMS,Northfield Middle School Annex,building,"Springfield, MA",42.1015,-72.5898,1964,2025-02,Annex demolition
+MSM,Moody Street Mill,building,"Waltham, MA",42.3707,-71.2356,1880,2027-06,Surveyed ahead of deconstruction
+MSD,Mystic Salvage Depot,depot,"Everett, MA",42.4084,-71.0537,,,Intake and grading

@@ -1,22 +1,25 @@
 import { get, set, del } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
-import type { Project } from './types';
-import { PALETTE } from './config';
-import { parseDataFiles } from './data';
+import type { ProjectRecord, Row } from './types';
+import { loadColors, resetColors } from './colors';
+import { normalizeRow } from './data';
+import { emptyRows } from './inventory/backend';
+import { dropProjectAllocations, initInventory, restoreDemo } from './inventory/store';
+
+export { sourceColor } from './colors';
 
 /**
- * Local, browser-only store (IndexedDB). A backend can replace this module
- * later without touching the UI: everything goes through these functions.
+ * Projects, stored in this browser (IndexedDB). Their materials live in the
+ * shared Inventory (inventory/store.ts) and are joined in resolve.ts.
  */
 
-let projects: Project[] = [];
-let colorIdx: Record<string, number> = {};
+let projects: ProjectRecord[] = [];
 let loaded = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-/** Bump when the bundled demo data changes, so stored copies are refreshed. */
-const DEMO_VERSION = 2;
+/** Bump when the bundled demo projects change, so stored copies are refreshed. */
+const DEMO_VERSION = 3;
 
 const DEMOS = [
   { id: 'demo-fern-hill', name: 'Fern Hill Hall', slug: 'fern-hill-hall', location: { lat: 42.3097, lng: -71.1151, label: 'Jamaica Plain, Boston, MA' } },
@@ -25,69 +28,56 @@ const DEMOS = [
 
 const base = import.meta.env.BASE_URL;
 
-async function seedDemos(): Promise<Project[]> {
-  const out: Project[] = [];
-  for (const [i, d] of DEMOS.entries()) {
-    const [s, m] = await Promise.all(
-      ['sources', 'materials'].map((k) => fetch(`${base}demo/${d.slug}.${k}.csv`).then((r) => r.text())),
-    );
-    const data = parseDataFiles([s, m]);
-    out.push({
-      id: d.id,
-      name: d.name,
-      createdAt: Date.now() - i * 1000,
-      location: d.location,
-      ifcName: `${d.slug}.ifc`,
-      ifcUrl: `${base}demo/${d.slug}.ifc`,
-      thumb: `${base}demo/${d.slug}.png`,
-      ...data,
-    });
-  }
-  return out;
+function seedDemos(): ProjectRecord[] {
+  return DEMOS.map((d, i) => ({
+    id: d.id,
+    name: d.name,
+    createdAt: Date.now() - i * 1000,
+    location: d.location,
+    ifcName: `${d.slug}.ifc`,
+    ifcUrl: `${base}demo/${d.slug}.ifc`,
+    thumb: `${base}demo/${d.slug}.png`,
+  }));
+}
+
+/** Projects made before the Inventory carried their own sources and materials: move them over. */
+function takeLegacy(list: (ProjectRecord & { sources?: { raw: Row }[]; materials?: { raw: Row; material_id: string; quantity: number }[] })[]) {
+  const legacy = emptyRows();
+  const out = list.map(({ sources, materials, ...p }) => {
+    if (!p.id.startsWith('demo-')) {
+      legacy.sources.push(...(sources ?? []).map((s) => normalizeRow(s.raw)));
+      legacy.materials.push(...(materials ?? []).map((m) => normalizeRow(m.raw)));
+      for (const m of materials ?? [])
+        legacy.allocations.push({ allocation_id: `a-${p.id.slice(0, 8)}-${m.material_id}`, material_id: m.material_id, project_id: p.id, project_name: p.name, quantity: String(m.quantity) });
+    }
+    return p as ProjectRecord;
+  });
+  return { projects: out, legacy };
 }
 
 export async function init() {
   if (loaded) return;
-  colorIdx = (await get('colors')) ?? {};
-  let stored = (await get<Project[]>('projects')) ?? null;
+  await loadColors();
+  let stored = (await get<ProjectRecord[]>('projects')) ?? null;
   if (!stored) {
-    stored = await seedDemos();
-    await set('projects', stored);
+    stored = seedDemos();
     await set('demoVersion', DEMO_VERSION);
   } else if ((await get('demoVersion')) !== DEMO_VERSION) {
     // replace bundled demos in place; the user's own projects are untouched
-    const fresh = new Map((await seedDemos()).map((p) => [p.id, p]));
+    const fresh = new Map(seedDemos().map((p) => [p.id, p]));
     stored = stored.map((p) => fresh.get(p.id) ?? p);
-    await set('projects', stored);
+    await resetColors();
     await set('demoVersion', DEMO_VERSION);
   }
-  projects = stored;
-  assignColors();
+  const { projects: clean, legacy } = takeLegacy(stored);
+  projects = clean;
+  await set('projects', projects);
+  await initInventory(legacy);
   loaded = true;
   emit();
 }
 
-function assignColors() {
-  let changed = false;
-  let next = Object.keys(colorIdx).length;
-  for (const p of projects)
-    for (const s of [...p.sources].sort((a, b) => a.source_id.localeCompare(b.source_id))) {
-      if (s.type === 'yard') continue;
-      if (!(s.source_id in colorIdx)) {
-        colorIdx[s.source_id] = next++;
-        changed = true;
-      }
-    }
-  if (changed) set('colors', colorIdx);
-}
-
-export function sourceColor(sourceId: string | undefined): string {
-  if (!sourceId || !(sourceId in colorIdx)) return '#999';
-  return PALETTE[colorIdx[sourceId] % PALETTE.length];
-}
-
 async function persist() {
-  assignColors();
   projects = [...projects];
   emit();
   await set('projects', projects);
@@ -104,30 +94,31 @@ export function getProject(id: string) {
   return projects.find((p) => p.id === id);
 }
 
-export async function createProject(name: string, location?: Project['location']) {
-  const p: Project = { id: crypto.randomUUID(), name, createdAt: Date.now(), location, sources: [], materials: [] };
+export async function createProject(name: string, location?: ProjectRecord['location']) {
+  const p: ProjectRecord = { id: crypto.randomUUID(), name, createdAt: Date.now(), location };
   projects = [p, ...projects];
   await persist();
   return p;
 }
 
-export async function updateProject(id: string, patch: Partial<Project>) {
+export async function updateProject(id: string, patch: Partial<ProjectRecord>) {
   projects = projects.map((p) => (p.id === id ? { ...p, ...patch } : p));
   await persist();
 }
 
 export async function deleteProject(id: string) {
   projects = projects.filter((p) => p.id !== id);
+  dropProjectAllocations(id);
   await del(`ifc:${id}`);
   await persist();
 }
 
 export async function saveIfc(id: string, name: string, buf: ArrayBuffer) {
   await set(`ifc:${id}`, buf);
-  await updateProject(id, { ifcName: name, ifcUrl: undefined, hasIfc: true, modelStats: undefined });
+  await updateProject(id, { ifcName: name, ifcUrl: undefined, hasIfc: true, modelStats: undefined, tagged: undefined });
 }
 
-export async function loadIfc(p: Project): Promise<ArrayBuffer | null> {
+export async function loadIfc(p: ProjectRecord): Promise<ArrayBuffer | null> {
   if (p.hasIfc) {
     const b = await get<ArrayBuffer>(`ifc:${p.id}`);
     if (b) return b;
@@ -137,10 +128,8 @@ export async function loadIfc(p: Project): Promise<ArrayBuffer | null> {
 }
 
 export async function resetDemos() {
-  await del('projects');
-  await del('colors');
-  await del('demoVersion');
-  loaded = false;
-  colorIdx = {};
-  await init();
+  projects = projects.filter((p) => !p.id.startsWith('demo-'));
+  projects = [...seedDemos(), ...projects];
+  await persist();
+  await restoreDemo();
 }

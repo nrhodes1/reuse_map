@@ -1,0 +1,12 @@
+allocation_id,material_id,project_id,project_name,quantity
+a-fh-1,CCM-01,demo-fern-hill,Fern Hill Hall,7.6
+a-fh-2,CCM-02,demo-fern-hill,Fern Hill Hall,4.7
+a-fh-3,LEG-01,demo-fern-hill,Fern Hill Hall,55
+a-fh-4,HOL-01,demo-fern-hill,Fern Hill Hall,166
+a-fh-5,MER-01,demo-fern-hill,Fern Hill Hall,6
+a-fh-6,BGH-01,demo-fern-hill,Fern Hill Hall,2
+a-fh-7,RVH-01,demo-fern-hill,Fern Hill Hall,2
+a-fh-8,KWB-01,demo-fern-hill,Fern Hill Hall,3000
+a-as-1,KWB-01,demo-ash-street,Ash Street Studio,1900
+a-as-2,NMS-01,demo-ash-street,Ash Street Studio,0.93
+a-as-3,HOL-02,demo-ash-street,Ash Street Studio,48

@@ -6,6 +6,8 @@ import { division, MATERIAL_FIELDS, SOURCE_FIELDS } from '../lib/config';
 import { sourceColor } from '../lib/store';
 import { materialLink, qrDataUrl } from '../lib/print';
 import { Dot, Icon, Stat } from './ui';
+import { Photo } from './InventoryBits';
+import { go } from '../lib/nav';
 
 interface Props {
   project: Project;
@@ -49,13 +51,13 @@ export default function InfoPanel({ project, material: m, element, siblings, onS
   }
 
   const src = project.sources.find((s) => s.source_id === m.source_id);
-  const yard = project.sources.find((s) => s.source_id === m.via_yard_id);
+  const depot = project.sources.find((s) => s.source_id === m.via_depot_id);
   const x = metricsFor(m, project);
   const color = sourceColor(m.source_id);
   const div = division(m.masterformat);
   const fromSame = project.materials.filter((o) => o.source_id === m.source_id && o.material_id !== m.material_id);
-  const extra = Object.entries(m.raw).filter(([k, v]) => v && !MATERIAL_FIELDS.includes(k));
-  const srcExtra = src ? Object.entries(src.raw).filter(([k, v]) => v && !SOURCE_FIELDS.includes(k)) : [];
+  const extra = Object.entries(m.raw).filter(([k, v]) => v && !MATERIAL_FIELDS.includes(k) && k !== 'demo');
+  const srcExtra = src ? Object.entries(src.raw).filter(([k, v]) => v && !SOURCE_FIELDS.includes(k) && k !== 'demo') : [];
 
   return (
     <aside className="info">
@@ -87,7 +89,7 @@ export default function InfoPanel({ project, material: m, element, siblings, onS
           <b>{src?.name ?? m.source_id}</b>
           <span className="muted">
             {src?.address}
-            {yard ? ` → ${yard.name}` : ''}
+            {depot ? ` → ${depot.name}` : ''}
           </span>
         </span>
         <Icon name="pin" />
@@ -156,7 +158,13 @@ export default function InfoPanel({ project, material: m, element, siblings, onS
         )}
       </dl>
 
-      {m.raw.photo_url && <img className="photo" src={m.raw.photo_url} alt="" />}
+      {m.photos.length > 0 && (
+        <div className="gallery small">
+          {m.photos.map((p) => (
+            <Photo key={p} src={p} />
+          ))}
+        </div>
+      )}
 
       {fromSame.length > 0 && (
         <div className="mt">
@@ -183,6 +191,9 @@ export default function InfoPanel({ project, material: m, element, siblings, onS
       <div className="info-actions">
         <button className="btn" onClick={onPassport}>
           <Icon name="doc" size={16} /> Passport
+        </button>
+        <button className="btn" onClick={() => go(`/inventory/m/${encodeURIComponent(m.material_id)}`)} title="Inventory record">
+          <Icon name="box" size={16} /> Record
         </button>
         <button className="btn" onClick={async () => setQr(qr ? null : await qrDataUrl(materialLink(project, m.material_id)))}>
           <Icon name="qr" size={16} /> QR

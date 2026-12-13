@@ -11,7 +11,7 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-const HIDE = new Set(['material_id', 'name', 'source_id']);
+const HIDE = new Set(['material_id', 'name', 'source_id', 'uid', 'photos', 'demo', 'created_at', 'updated_at', 'status']);
 
 export default function DataView({ project, selected, inModel, onSelect }: Props) {
   const cols = useMemo(() => {
@@ -21,8 +21,9 @@ export default function DataView({ project, selected, inModel, onSelect }: Props
   }, [project.materials]);
   const scols = useMemo(() => {
     const keys: string[] = [];
-    for (const s of project.sources) for (const k of Object.keys(s.raw)) if (!keys.includes(k)) keys.push(k);
-    return keys;
+    for (const s of project.sources) for (const k of Object.keys(s.raw)) if (!HIDE.has(k) && k !== 'source_id' && !keys.includes(k)) keys.push(k);
+    keys.unshift('source_id');
+    return [...new Set(keys)];
   }, [project.sources]);
   const srcName = (id?: string) => project.sources.find((s) => s.source_id === id)?.name ?? id ?? '';
 
@@ -65,7 +66,7 @@ export default function DataView({ project, selected, inModel, onSelect }: Props
                   <td className="n">{fmt.money(x.costSaved)}</td>
                   {cols.map((c) => (
                     <td key={c} className="nowrap">
-                      {c === 'via_yard_id' ? srcName(m.raw[c]) : m.raw[c]}
+                      {c === 'via_depot_id' ? srcName(m.raw[c]) : c === 'quantity' ? fmt.num(m.quantity) : c === 'mass_kg' ? fmt.num(Math.round(m.mass_kg)) : m.raw[c]}
                     </td>
                   ))}
                 </tr>
@@ -90,7 +91,7 @@ export default function DataView({ project, selected, inModel, onSelect }: Props
               <tr key={s.source_id}>
                 {scols.map((c, i) => (
                   <td key={c} className="nowrap">
-                    {i === 0 && <Dot color={s.type === 'yard' ? '#111' : sourceColor(s.source_id)} />} {s.raw[c]}
+                    {i === 0 && <Dot color={s.type === 'depot' ? '#111' : sourceColor(s.source_id)} />} {s.raw[c]}
                   </td>
                 ))}
               </tr>

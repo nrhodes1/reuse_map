@@ -7,6 +7,7 @@ import { fmt, metricsFor, totals } from '../lib/data';
 import { division } from '../lib/config';
 import { printPassport, printSummary } from '../lib/print';
 import { go } from '../lib/nav';
+import { useInventory } from '../lib/inventory/store';
 import Viewer3D from './Viewer3D';
 import MapView, { type MapPoint, type MapRoute } from './MapView';
 import InfoPanel from './InfoPanel';
@@ -66,11 +67,21 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
   }, [modelKey]);
 
   // ---- match model to database ------------------------------------------------
+  // tags in the model are matched against the whole Inventory, not only what's reserved
+  const inv = useInventory();
+  const idKey = inv.materials.map((m) => m.material_id).join('|');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const allIds = useMemo(() => idKey.split('|').filter(Boolean), [idKey]);
   const matById = useMemo(() => new Map(project.materials.map((m) => [m.material_id, m])), [project.materials]);
-  const match = useMemo(
-    () => (model ? matchModel(model, project.materials.map((m) => m.material_id)) : null),
-    [model, project.materials],
-  );
+  const match = useMemo(() => (model ? matchModel(model, allIds) : null), [model, allIds]);
+
+  // remember what the model uses, so the project picks it up from the Inventory
+  useEffect(() => {
+    if (!match) return;
+    const tagged = [...match.byMaterial.keys()].sort();
+    if (tagged.join('|') !== (project.tagged ?? []).join('|')) updateProject(project.id, { tagged });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [match]);
 
   const volume = useMemo(() => {
     if (!model || !match) return null;
@@ -178,10 +189,10 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
     const points: MapPoint[] = [];
     const routes: MapRoute[] = [];
     if (project.location) points.push({ key: 'project', name: project.name, kind: 'project', ...project.location });
-    const used = new Set(project.materials.flatMap((m) => [m.source_id, m.via_yard_id]));
+    const used = new Set(project.materials.flatMap((m) => [m.source_id, m.via_depot_id]));
     for (const s of project.sources)
       if (used.has(s.source_id) && (s.lat || s.lng))
-        points.push({ key: s.source_id, name: s.name, kind: s.type === 'yard' ? 'yard' : 'source', lat: s.lat, lng: s.lng, color: sourceColor(s.source_id) });
+        points.push({ key: s.source_id, name: s.name, kind: s.type === 'depot' ? 'depot' : 'source', lat: s.lat, lng: s.lng, color: sourceColor(s.source_id) });
     for (const m of project.materials) {
       if (!visibleMat(m.material_id)) continue;
       const x = metricsFor(m, project);
@@ -192,7 +203,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
 
   const activePoints = useMemo(() => {
     const m = sel ? matById.get(sel) : null;
-    return m ? [m.source_id, m.via_yard_id ?? ''] : null;
+    return m ? [m.source_id, m.via_depot_id ?? ''] : null;
   }, [sel, matById]);
 
   const t = useMemo(() => totals(project), [project]);
@@ -414,7 +425,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
                           <b>{m.name}</b>
                           <span className="muted">
                             {m.material_id} · {m.transport_mode ?? '—'}
-                            {m.via_yard_id ? ' · via yard' : ''}
+                            {m.via_depot_id ? ' · via depot' : ''}
                           </span>
                         </span>
                         <span className="nums">
@@ -437,7 +448,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
                 padRight={selMaterial || selElement ? 360 : 0}
                 onPoint={(p) => {
                   if (p.kind === 'project') return;
-                  const ms = project.materials.filter((m) => m.source_id === p.key || m.via_yard_id === p.key);
+                  const ms = project.materials.filter((m) => m.source_id === p.key || m.via_depot_id === p.key);
                   if (!ms.length) return;
                   const i = ms.findIndex((m) => m.material_id === sel);
                   select(ms[(i + 1) % ms.length].material_id);

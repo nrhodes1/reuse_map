@@ -10,7 +10,7 @@ export interface MapPoint {
   name: string;
   lat: number;
   lng: number;
-  kind: 'project' | 'source' | 'yard';
+  kind: 'project' | 'source' | 'depot' | 'stock';
   color?: string;
 }
 export interface MapRoute {

@@ -1,9 +1,0 @@
-material_id,name,source_id,via_yard_id,masterformat,quantity,unit,mass_kg,cost_per_unit,new_cost_per_unit,new_carbon_per_unit,transport_mode,collected_date,collected_by,condition,dimensions,notes
-RU-001,Reclaimed Douglas Fir Timber 12x12,S01,Y01,06 13 00,7.6,m³,4030,1300,1650,150,truck,2024-03-18,M. Okafor,Good; denailed and regraded No.1,12x12 in. up to 22 ft,Kiln-dried after delivery
-RU-002,Reclaimed Douglas Fir Timber 6x14,S01,Y01,06 13 00,4.7,m³,2490,1300,1650,150,truck,2024-03-18,M. Okafor,Good; some checking,6x14 in. up to 32 ft,Resawn on two faces
-RU-003,Reclaimed Maple Gym Flooring,S02,,09 64 00,55,m²,850,48,110,14,truck,2024-07-02,J. Alvarez,Fair; game lines sanded off,25/32 in. strip,Lifted in panels and re-milled
-RU-004,Reclaimed Western Red Cedar Siding,S03,,07 46 23,166,m²,1170,32,78,9,van,2024-05-14,R. Chen,Good; paint stripped,1x8 bevel,South and east facades only
-RU-005,Reclaimed Aluminum-Clad Window,S04,,08 52 00,6,ea,348,420,1350,180,truck,2024-09-10,T. Nguyen,Good; IGUs tested,1.2 x 1.6 m,Reglazed seals
-RU-006,Reclaimed Fir Entry Door,S05,,08 14 00,2,ea,140,650,2800,70,van,2023-11-06,J. Alvarez,Restored,0.9 x 2.6 m leaf,Original hardware kept
-RU-007,Reclaimed Solid-Core Door,S06,Y01,08 14 00,2,ea,90,180,950,55,rail,2024-10-21,Mystic Salvage,Good,0.9 x 2.1 m,Refinished at yard
-RU-008,Reclaimed Common Brick,S07,,04 21 13,3000,ea,6900,0.85,1.10,0.25,truck,2024-04-08,R. Chen,Good; ~8% loss in cleaning,Standard modular,Lime mortar cleaned by hand
