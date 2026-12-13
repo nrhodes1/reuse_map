@@ -145,8 +145,8 @@ export function Logo({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className="logo">
       <g fill="none" stroke="currentColor" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M72.2 69.6A25 25 0 1 1 72.2 37.4" />
-        <path d="M57.3 39.3L72.2 37.4L70.3 22.5" />
+        <path d="M69.2 66.1A25 25 0 1 1 69.2 33.9" />
+        <path d="M54.3 35.8L69.2 33.9L67.3 19.0" />
       </g>
     </svg>
   );
