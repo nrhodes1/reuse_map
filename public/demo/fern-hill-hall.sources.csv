@@ -1,0 +1,9 @@
+source_id,name,type,address,lat,lng,year_built,contact,notes
+S01,Pier 4 Warehouse,building,"Astoria, OR",46.1890,-123.8310,1912,Harbor Deconstruction Co.,Cannery warehouse deconstructed 2024
+S02,Lincoln Elementary Gymnasium,building,"Salem, OR",44.9300,-123.0400,1951,Salem School District,Gym floor lifted during seismic retrofit
+S03,Hollis House,building,"SE Portland, OR",45.4830,-122.6250,1924,Private owner,Single-family house; full deconstruction
+S04,Meridian Building,building,"Seattle, WA",47.6090,-122.3350,1988,Meridian Property Group,Window replacement during office-to-lab conversion
+S05,Odell Grange Hall,building,"Hood River, OR",45.6270,-121.5430,1919,Odell Grange,Doors removed in 2023 restoration
+S06,Riverside Hotel,building,"Spokane, WA",47.6590,-117.4260,1931,Riverside Hotel LLC,Guest room renovation
+S07,Kiln Works Building,building,"Tacoma, WA",47.2450,-122.4370,1906,Tacoma Brick Salvage,Brick warehouse; hand-cleaned on site
+Y01,Northside Salvage Yard,yard,"N Portland, OR",45.5880,-122.7140,,Northside Salvage,Intake and grading yard
