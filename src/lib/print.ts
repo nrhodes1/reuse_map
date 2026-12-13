@@ -38,7 +38,7 @@ td.n,th.n{text-align:right}
 .foot{margin-top:18px;color:#aaa;font-size:9px;display:flex;justify-content:space-between}
 @page{size:A4;margin:0}@media print{.noprint{display:none}}
 .noprint{position:fixed;top:12px;right:12px}
-.wait{height:100vh;display:grid;place-items:center;color:#888;font-size:14px}
+.wait{height:60vh;display:grid;place-items:center;color:#888;font-size:14px}
 .cap{color:#aaa;font-size:8px;margin-top:3px;text-align:right}
 .bds{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px;margin:18px 0 6px}
 .bd-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
@@ -51,28 +51,91 @@ table.mats th,table.mats td.n{white-space:nowrap}
 .noprint button{font:inherit;font-size:13px;padding:8px 16px;border-radius:99px;border:0;background:#111;color:#fff;cursor:pointer}
 `;
 
-/**
- * Open the export window straight away (inside the click), so browsers
- * such as Safari don't block it while images are prepared.
- */
-function openWindow(title: string) {
-  const w = window.open('', '_blank');
-  if (!w) {
-    alert('Allow pop-ups to export.');
-    return null;
-  }
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${CSS}</style></head><body><div class="wait">Preparing…</div></body></html>`);
-  w.document.close();
-  return w;
+const SHEET_CSS = CSS.replace('body{margin:0;', ':host{display:block;').replace('@page{size:A4;margin:0}@media print{.noprint{display:none}}', '');
+
+const PRINT_CSS = `
+#sheet{position:fixed;inset:0;z-index:1000;background:#f2f2f2;overflow:auto;-webkit-overflow-scrolling:touch}
+#sheet .sheet-bar{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;gap:8px;padding:10px 12px;background:rgba(242,242,242,.92);backdrop-filter:blur(6px)}
+#sheet .sheet-bar button{font:500 14px Inter,system-ui,sans-serif;padding:9px 16px;border-radius:99px;border:1px solid #ddd;background:#fff;color:#111;cursor:pointer}
+#sheet .sheet-bar button.primary{background:#111;border-color:#111;color:#fff}
+#sheet .sheet-host{background:#fff;width:210mm;margin:0 auto 24px;box-shadow:0 1px 8px rgba(0,0,0,.08);zoom:var(--z,1)}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body>*:not(#sheet){display:none!important}
+  #sheet{position:static;overflow:visible;background:#fff}
+  #sheet .sheet-bar{display:none}
+  #sheet .sheet-host{zoom:1;margin:0;box-shadow:none}
+}`;
+
+interface Sheet {
+  fill(body: string): void;
+  closed(): boolean;
 }
 
-function fill(w: Window, body: string) {
-  w.document.body.innerHTML = `<div class="noprint"><button onclick="print()">Print / Save PDF</button></div>${body}`;
+/**
+ * Show the export as a full-screen sheet inside the app. (A separate
+ * window gets paused on iOS while it's in the background, so the map
+ * never finished drawing.) Print hides everything but the sheet.
+ */
+function openWindow(title: string): Sheet {
+  document.getElementById('sheet')?.remove();
+  document.getElementById('sheet-style')?.remove();
+  const style = document.createElement('style');
+  style.id = 'sheet-style';
+  style.textContent = PRINT_CSS;
+  document.head.appendChild(style);
+
+  const root = document.createElement('div');
+  root.id = 'sheet';
+  root.innerHTML = `<div class="sheet-bar"><button data-a="close">Close</button><button data-a="print" class="primary" disabled>Print / Save PDF</button></div><div class="sheet-host"></div>`;
+  document.body.appendChild(root);
+  const host = root.querySelector('.sheet-host') as HTMLElement;
+  const shadow = host.attachShadow({ mode: 'open' });
+  shadow.innerHTML = `<style>${SHEET_CSS}</style><div class="wait">Preparing…</div>`;
+
+  const prevTitle = document.title;
+  document.title = title; // used as the PDF file name
+  const fit = () => host.style.setProperty('--z', String(Math.min(1, (window.innerWidth - 16) / host.offsetWidth)));
+  fit();
+  window.addEventListener('resize', fit);
+  let open = true;
+  const close = () => {
+    open = false;
+    window.removeEventListener('resize', fit);
+    window.removeEventListener('keydown', key);
+    document.title = prevTitle;
+    root.remove();
+    style.remove();
+  };
+  const key = (e: KeyboardEvent) => e.key === 'Escape' && close();
+  window.addEventListener('keydown', key);
+  root.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest('button')?.dataset.a;
+    if (a === 'close') close();
+    if (a === 'print') window.print();
+  });
+
+  return {
+    fill(body) {
+      shadow.innerHTML = `<style>${SHEET_CSS}</style>${body}`;
+      (root.querySelector('[data-a="print"]') as HTMLButtonElement).disabled = false;
+    },
+    closed: () => !open,
+  };
+}
+
+function fill(w: Sheet, body: string) {
+  if (!w.closed()) w.fill(body);
+}
+
+/** Resolve with the fallback if the promise takes too long. */
+function within<T>(p: Promise<T>, ms: number, fallback: T) {
+  return Promise.race([p.catch(() => fallback), new Promise<T>((res) => setTimeout(() => res(fallback), ms))]);
 }
 
 export async function printPassport(project: Project, m: Material, shot: string) {
   const w = openWindow(`${m.material_id} passport`);
-  if (!w) return;
   const src = project.sources.find((s) => s.source_id === m.source_id);
   const yard = project.sources.find((s) => s.source_id === m.via_yard_id);
   const x = metricsFor(m, project);
@@ -166,7 +229,6 @@ function breakdown(title: string, total: string, segs: Seg[]) {
 
 export async function printSummary(project: Project, shot: string, volumeShare?: number) {
   const w = openWindow(`${project.name} summary`);
-  if (!w) return;
   const t = totals(project);
   const stats: [string, string][] = [
     ...(volumeShare != null ? [['Reused by volume', fmt.pct(volumeShare)] as [string, string]] : []),
@@ -192,7 +254,7 @@ export async function printSummary(project: Project, shot: string, volumeShare?:
     breakdown('Cost saved · by material', fmt.money(t.costSaved), per.map(({ m, x, color }) => ({ value: x.costSaved, label: m.material_id, color }))),
   ].join('');
 
-  const mapImg = await renderMapImage(project).catch(() => null);
+  const mapImg = await within(renderMapImage(project), 15000, null);
   const map = mapImg
     ? `<img class="shot" src="${mapImg}"><div class="cap">© OpenStreetMap contributors · OpenFreeMap</div>`
     : schematicMap(project);

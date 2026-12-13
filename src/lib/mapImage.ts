@@ -37,6 +37,7 @@ export async function renderMapImage(project: Project, width = 540, height = 380
     await new Promise<void>((res, rej) => {
       m.once('load', () => res());
       m.once('error', (e) => rej(e.error));
+      setTimeout(() => rej(new Error('map load timed out')), 8000);
     });
 
     const routes = project.materials.flatMap((mat) => {
