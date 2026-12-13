@@ -31,7 +31,6 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
   const [hiddenSrc, setHiddenSrc] = useState<Set<string>>(new Set());
   const [div, setDiv] = useState<string | null>(null);
   const [stats, setStats] = useState(false);
-  const [curved, setCurved] = useState(true);
   const [importing, setImporting] = useState(false);
   const [exportMenu, setExportMenu] = useState(false);
   const [legendOpen, setLegendOpen] = useState(() => !window.matchMedia('(max-width: 760px)').matches);
@@ -431,7 +430,6 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
               <MapView
                 points={points}
                 routes={routes}
-                curved={curved}
                 active={sel}
                 activePoints={activePoints}
                 fitKey={`${project.id}-${view}-${points.length}`}
@@ -447,11 +445,6 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
                 onRoute={(g) => select(g)}
               />
             )}
-            <div className="map-tools">
-              <button className={`chip ${curved ? 'on' : ''}`} onClick={() => setCurved(!curved)} title="Curved / straight lines">
-                <Icon name="curve" size={16} />
-              </button>
-            </div>
           </section>
 
           {view === 'data' && (

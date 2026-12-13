@@ -24,7 +24,6 @@ export interface MapRoute {
 interface Props {
   points: MapPoint[];
   routes: MapRoute[];
-  curved: boolean;
   active?: string | null;
   /** point keys to keep bright while something is active */
   activePoints?: string[] | null;
@@ -47,8 +46,7 @@ const STYLE: maplibregl.StyleSpecification = {
   layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#ffffff' } }],
 };
 
-export function arc(a: LatLng, b: LatLng, curved: boolean, n = 48): [number, number][] {
-  if (!curved) return [[a.lng, a.lat], [b.lng, b.lat]];
+export function arc(a: LatLng, b: LatLng, n = 48): [number, number][] {
   const k = Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180));
   const dx = (b.lng - a.lng) * k;
   const dy = b.lat - a.lat;
@@ -66,18 +64,18 @@ export function arc(a: LatLng, b: LatLng, curved: boolean, n = 48): [number, num
   return out;
 }
 
-function routesGeoJSON(routes: MapRoute[], curved: boolean, active?: string | null) {
+function routesGeoJSON(routes: MapRoute[], active?: string | null) {
   const features = routes.flatMap((r) =>
     r.coords.slice(1).map((c, i) => ({
       type: 'Feature' as const,
       properties: { color: r.color, group: r.group, on: active == null || active === r.group ? 1 : 0, sel: active === r.group ? 1 : 0 },
-      geometry: { type: 'LineString' as const, coordinates: arc(r.coords[i], c, curved) },
+      geometry: { type: 'LineString' as const, coordinates: arc(r.coords[i], c) },
     })),
   );
   return { type: 'FeatureCollection' as const, features };
 }
 
-export default function MapView({ points, routes, curved, active, activePoints, onPoint, onRoute, fitKey, focus, padRight = 0 }: Props) {
+export default function MapView({ points, routes, active, activePoints, onPoint, onRoute, fitKey, focus, padRight = 0 }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
@@ -139,11 +137,11 @@ export default function MapView({ points, routes, curved, active, activePoints, 
   useEffect(() => {
     const m = map.current!;
     const apply = () => {
-      (m.getSource("routes") as maplibregl.GeoJSONSource | undefined)?.setData(routesGeoJSON(routes, curved, active));
+      (m.getSource("routes") as maplibregl.GeoJSONSource | undefined)?.setData(routesGeoJSON(routes, active));
     };
     if (ready.current) apply();
     else pending.current = apply;
-  }, [routes, curved, active]);
+  }, [routes, active]);
 
   // markers
   useEffect(() => {

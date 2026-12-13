@@ -10,7 +10,6 @@ import LocationField from './LocationField';
 export default function Portfolio({ projects }: { projects: Project[] }) {
   const [view, setView] = useState<'grid' | 'map'>('grid');
   const [creating, setCreating] = useState(false);
-  const [curved, setCurved] = useState(true);
   const [active, setActive] = useState<string | null>(null);
 
   const all = useMemo(() => {
@@ -95,17 +94,11 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
           <MapView
             points={points}
             routes={routes}
-            curved={curved}
             active={active}
             fitKey={`pf-${projects.length}`}
             onPoint={(pt) => (pt.kind === 'project' ? go(`/p/${pt.key.slice(2)}`) : setActive(active === pt.key ? null : pt.key))}
             onRoute={(g) => setActive(active === g ? null : g)}
           />
-          <div className="map-tools">
-            <button className={`chip ${curved ? 'on' : ''}`} onClick={() => setCurved(!curved)} title="Curved / straight lines">
-              <Icon name="curve" size={16} />
-            </button>
-          </div>
           {activeInfo && (
             <div className="float-card">
               <div className="card-bar" style={{ background: activeInfo.src.type === 'yard' ? '#111' : sourceColor(activeInfo.src.source_id) }} />
