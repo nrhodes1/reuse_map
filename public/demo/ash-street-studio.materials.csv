@@ -1,0 +1,4 @@
+material_id,name,source_id,via_yard_id,masterformat,quantity,unit,mass_kg,cost_per_unit,new_cost_per_unit,new_carbon_per_unit,transport_mode,collected_date,collected_by,condition,dimensions,notes
+RU-101,Reclaimed Common Brick,S07,,04 21 13,1900,ea,4370,0.85,1.10,0.25,truck,2024-04-08,R. Chen,Good,Standard modular,Veneer on south and west walls
+RU-102,Reclaimed Glulam Beam,S08,Y01,06 18 00,0.93,m³,490,900,1400,160,truck,2025-02-12,M. Okafor,Good; re-inspected,8 x 16 in. x 20 ft,Re-stamped by grader
+RU-103,Reclaimed Fir Flooring,S03,,09 64 00,48,m²,600,40,95,12,van,2024-05-14,R. Chen,Good,1x4 T&G,Same deconstruction as Hollis siding
