@@ -58,12 +58,12 @@ function walk(v: unknown): unknown {
  * Adds the greyscale basemap underneath the map's existing layers.
  * Fails quietly: without tiles the map stays white with routes and pins.
  */
-export async function addBasemap(map: maplibregl.Map, beforeLayer: string) {
+export async function addBasemap(map: maplibregl.Map, beforeLayer: string): Promise<{ font: string[] } | null> {
   try {
     const res = await fetch(BASEMAP_STYLE_URL);
-    if (!res.ok) return;
+    if (!res.ok) return null;
     const style = (await res.json()) as maplibregl.StyleSpecification;
-    if (!map.getStyle()) return;
+    if (!map.getStyle()) return null;
     if (style.glyphs) map.setGlyphs(style.glyphs);
     if (typeof style.sprite === 'string') map.setSprite(style.sprite);
     for (const [id, src] of Object.entries(style.sources)) if (!map.getSource(id)) map.addSource(id, src);
@@ -73,7 +73,12 @@ export async function addBasemap(map: maplibregl.Map, beforeLayer: string) {
       if (l.paint) l.paint = walk(l.paint) as Record<string, unknown>;
       if (!map.getLayer(l.id)) map.addLayer(l, map.getLayer(beforeLayer) ? beforeLayer : undefined);
     }
+    // a font the basemap's glyph server is known to serve, for our own labels
+    const sym = style.layers.find((l) => l.type === 'symbol' && Array.isArray(l.layout?.['text-font']));
+    const font = (sym?.type === 'symbol' && (sym.layout?.['text-font'] as string[])) || ['Noto Sans Regular'];
+    return { font: typeof font[0] === 'string' ? font : ['Noto Sans Regular'] };
   } catch (e) {
     console.warn('Basemap unavailable', e);
+    return null;
   }
 }
