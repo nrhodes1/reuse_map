@@ -16,7 +16,7 @@ npm run dev      # http://localhost:5173
 npm run build    # static site in dist/ (Netlify, GitHub Pages, …)
 ```
 
-Everything runs in the browser for now. Projects are stored in the browser (IndexedDB), and files are never uploaded anywhere.
+The basemap is [OpenFreeMap](https://openfreemap.org) (OpenStreetMap data): free, with no API key and no usage limits. Everything runs in the browser for now. Projects are stored in the browser (IndexedDB), and files are never uploaded anywhere.
 
 ---
 
@@ -102,6 +102,7 @@ src/lib/viewer.ts     three.js viewer: styling, picking, section cut, snapshots
 src/lib/data.ts       CSV / Google Sheet parsing, distances, carbon and cost
 src/lib/store.ts      local storage: projects, IFC files, source colours
 src/lib/print.ts      summary sheet + material passport
+src/lib/basemap.ts    OpenFreeMap basemap, converted to greyscale
 src/components/       React UI
 scripts/              demo model generator
 ```

@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { LatLng } from '../lib/types';
+import { addBasemap } from '../lib/basemap';
 
 export interface MapPoint {
   key: string;
@@ -39,20 +40,11 @@ interface Props {
 
 maplibregl.setWorkerUrl(workerUrl);
 
+// Starts blank; the basemap is added underneath once its style has loaded.
 const STYLE: maplibregl.StyleSpecification = {
   version: 8,
-  sources: {
-    base: {
-      type: 'raster',
-      tiles: ['a', 'b', 'c', 'd'].map((s) => `https://${s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png`),
-      tileSize: 256,
-      attribution: '© OpenStreetMap © CARTO',
-    },
-  },
-  layers: [
-    { id: 'bg', type: 'background', paint: { 'background-color': '#ffffff' } },
-    { id: 'base', type: 'raster', source: 'base', paint: { 'raster-saturation': -1, 'raster-opacity': 0.85 } },
-  ],
+  sources: {},
+  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#ffffff' } }],
 };
 
 export function arc(a: LatLng, b: LatLng, curved: boolean, n = 48): [number, number][] {
@@ -131,6 +123,7 @@ export default function MapView({ points, routes, curved, active, activePoints, 
       });
       m.on('mouseenter', 'routes-hit', () => (m.getCanvas().style.cursor = 'pointer'));
       m.on('mouseleave', 'routes-hit', () => (m.getCanvas().style.cursor = ''));
+      addBasemap(m, 'routes-hit');
       ready.current = true;
       pending.current?.();
       pending.current = null;
