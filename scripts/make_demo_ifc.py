@@ -216,10 +216,10 @@ def partition_rect(L, H, openings):
 
 
 # ======================================================================
-# Fern Hill Hall: two-storey heavy-timber community hall, Portland OR
+# Fern Hill Hall: two-storey heavy-timber community hall, Boston MA
 # ======================================================================
 def fern_hill():
-    m = Model("Fern Hill Hall", "Fern Hill Site", "Fern Hill Hall", 45.5562, -122.6403)
+    m = Model("Fern Hill Hall", "Fern Hill Site", "Fern Hill Hall", 42.3097, -71.1151)
     m.storey("Level 1", 0.0)
     m.storey("Level 2", 3.6)
     m.storey("Roof", 7.0)
@@ -379,10 +379,10 @@ def fern_hill():
 
 
 # ======================================================================
-# Ash Street Studio: small single-storey studio, Portland OR
+# Ash Street Studio: small single-storey studio, Boston MA
 # ======================================================================
 def ash_street():
-    m = Model("Ash Street Studio", "Ash Street Site", "Ash Street Studio", 45.5225, -122.6650)
+    m = Model("Ash Street Studio", "Ash Street Site", "Ash Street Studio", 42.3770, -71.1225)
     m.storey("Level 1", 0.0)
     m.storey("Roof", 3.4)
 

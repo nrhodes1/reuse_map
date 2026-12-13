@@ -53,7 +53,6 @@ const paths: Record<string, ReactNode> = {
     </>
   ),
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
-  curve: <path d="M4 18C6 8 18 8 20 18" />,
 };
 
 export function Icon({ name, size = 18 }: { name: keyof typeof paths | string; size?: number }) {

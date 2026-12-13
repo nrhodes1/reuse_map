@@ -31,7 +31,6 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
   const [hiddenSrc, setHiddenSrc] = useState<Set<string>>(new Set());
   const [div, setDiv] = useState<string | null>(null);
   const [stats, setStats] = useState(false);
-  const [curved, setCurved] = useState(true);
   const [importing, setImporting] = useState(false);
   const [exportMenu, setExportMenu] = useState(false);
   const [legendOpen, setLegendOpen] = useState(() => !window.matchMedia('(max-width: 760px)').matches);
@@ -248,11 +247,11 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
         </div>
         <div className="spacer" />
         <button className="btn" onClick={() => setImporting(true)}>
-          <Icon name="upload" size={16} /> <span className="lbl">Import</span>
+          <Icon name="download" size={16} /> <span className="lbl">Import</span>
         </button>
         <div className="menu-wrap">
           <button className="btn" onClick={() => setExportMenu(!exportMenu)} disabled={!project.materials.length}>
-            <Icon name="download" size={16} /> <span className="lbl">Export</span>
+            <Icon name="upload" size={16} /> <span className="lbl">Export</span>
           </button>
           {exportMenu && (
             <div className="menu right" onMouseLeave={() => setExportMenu(false)}>
@@ -279,7 +278,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
       {empty ? (
         <div className="empty-state">
           <button className="drop big" onClick={() => setImporting(true)}>
-            <Icon name="upload" size={32} />
+            <Icon name="download" size={32} />
             <b>Import model + data</b>
             <span className="muted">.ifc · .csv · Google Sheet</span>
           </button>
@@ -292,7 +291,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
               <div className="pane-empty">
                 {loadErr || (
                   <button className="btn" onClick={() => setImporting(true)}>
-                    <Icon name="upload" size={16} /> Add model
+                    <Icon name="download" size={16} /> Add model
                   </button>
                 )}
               </div>
@@ -431,7 +430,6 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
               <MapView
                 points={points}
                 routes={routes}
-                curved={curved}
                 active={sel}
                 activePoints={activePoints}
                 fitKey={`${project.id}-${view}-${points.length}`}
@@ -447,11 +445,6 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
                 onRoute={(g) => select(g)}
               />
             )}
-            <div className="map-tools">
-              <button className={`chip ${curved ? 'on' : ''}`} onClick={() => setCurved(!curved)} title="Curved / straight lines">
-                <Icon name="curve" size={16} />
-              </button>
-            </div>
           </section>
 
           {view === 'data' && (

@@ -75,7 +75,7 @@ export default function ImportDialog({ project, onClose }: { project: Project; o
               <b>{ifc.name}</b>
             ) : (
               <>
-                <Icon name="upload" size={26} />
+                <Icon name="download" size={26} />
                 <span>.ifc</span>
                 {project.ifcName && <span className="muted small">Current: {project.ifcName}</span>}
               </>
@@ -96,7 +96,7 @@ export default function ImportDialog({ project, onClose }: { project: Project; o
               </>
             ) : (
               <>
-                <Icon name="upload" size={26} />
+                <Icon name="download" size={26} />
                 <span>Sources + Materials .csv</span>
               </>
             ),

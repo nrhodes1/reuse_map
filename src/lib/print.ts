@@ -105,7 +105,7 @@ function schematicMap(project: Project, w = 520, h = 360) {
   const lines = project.materials
     .map((m) => {
       const x = metricsFor(m, project);
-      const seg = x.legs.slice(1).flatMap((b, i) => arc(x.legs[i], b, true, 24).map(([lng, lat]) => P(lat, lng)));
+      const seg = x.legs.slice(1).flatMap((b, i) => arc(x.legs[i], b, 24).map(([lng, lat]) => P(lat, lng)));
       return `<polyline fill="none" stroke="${sourceColor(m.source_id)}" stroke-width="2" points="${seg.map((p) => p.join(',')).join(' ')}"/>`;
     })
     .join('');
