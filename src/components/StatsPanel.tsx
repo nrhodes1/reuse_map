@@ -29,6 +29,7 @@ export default function StatsPanel({ project, volumeShare, reusedElements, onClo
           <span>reused by volume · {reusedElements} elements</span>
         </div>
       )}
+      <div className="eyebrow">Reclaimed mass by source</div>
       <div className="share" title="Share of reclaimed mass by source">
         {t.bySource.map((s) => (
           <div key={s.source_id} style={{ flex: s.massKg || 1, background: sourceColor(s.source_id) }} title={`${name(s.source_id)} · ${fmt.kg(s.massKg)}`} />

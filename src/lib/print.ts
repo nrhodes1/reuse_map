@@ -4,6 +4,7 @@ import { fmt, humanize, metricsFor, totals } from './data';
 import { division, MATERIAL_FIELDS } from './config';
 import { sourceColor } from './store';
 import { arc } from '../components/MapView';
+import { renderMapImage } from './mapImage';
 
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -19,7 +20,7 @@ export function qrDataUrl(text: string) {
 }
 
 const CSS = `
-*{box-sizing:border-box}body{margin:0;font-family:Inter,"Helvetica Neue",Arial,sans-serif;color:#111;font-size:11px;line-height:1.4}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Inter,"Helvetica Neue",Arial,sans-serif;color:#111;font-size:11px;line-height:1.4}
 .page{width:210mm;min-height:297mm;padding:14mm;margin:0 auto}
 .k{color:#888;font-size:9px;text-transform:uppercase;letter-spacing:.06em}
 h1{font-size:34px;line-height:1;margin:4px 0 6px;font-weight:700;letter-spacing:-.02em}
@@ -37,20 +38,41 @@ td.n,th.n{text-align:right}
 .foot{margin-top:18px;color:#aaa;font-size:9px;display:flex;justify-content:space-between}
 @page{size:A4;margin:0}@media print{.noprint{display:none}}
 .noprint{position:fixed;top:12px;right:12px}
+.wait{height:100vh;display:grid;place-items:center;color:#888;font-size:14px}
+.cap{color:#aaa;font-size:8px;margin-top:3px;text-align:right}
+.bds{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px;margin:18px 0 6px}
+.bd-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.bd-head b{font-size:13px}
+.bd-bar,.bd-labels{display:flex;gap:2px}
+.bd-bar{height:12px;border-radius:6px;overflow:hidden}
+.bd-labels span{font-size:8px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:3px;min-width:0}
+table.mats td,table.mats th{font-size:10px}
+table.mats th,table.mats td.n{white-space:nowrap}
 .noprint button{font:inherit;font-size:13px;padding:8px 16px;border-radius:99px;border:0;background:#111;color:#fff;cursor:pointer}
 `;
 
-function open(title: string, body: string) {
+/**
+ * Open the export window straight away (inside the click), so browsers
+ * such as Safari don't block it while images are prepared.
+ */
+function openWindow(title: string) {
   const w = window.open('', '_blank');
-  if (!w) return alert('Allow pop-ups to export.');
-  w.document.write(
-    `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${CSS}</style></head><body>` +
-      `<div class="noprint"><button onclick="print()">Print / Save PDF</button></div>${body}</body></html>`,
-  );
+  if (!w) {
+    alert('Allow pop-ups to export.');
+    return null;
+  }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${CSS}</style></head><body><div class="wait">Preparing…</div></body></html>`);
   w.document.close();
+  return w;
+}
+
+function fill(w: Window, body: string) {
+  w.document.body.innerHTML = `<div class="noprint"><button onclick="print()">Print / Save PDF</button></div>${body}`;
 }
 
 export async function printPassport(project: Project, m: Material, shot: string) {
+  const w = openWindow(`${m.material_id} passport`);
+  if (!w) return;
   const src = project.sources.find((s) => s.source_id === m.source_id);
   const yard = project.sources.find((s) => s.source_id === m.via_yard_id);
   const x = metricsFor(m, project);
@@ -74,8 +96,8 @@ export async function printPassport(project: Project, m: Material, shot: string)
     ['Notes', m.raw.notes ?? ''],
   ].filter(([, v]) => String(v).trim()) as [string, string][];
 
-  open(
-    `${m.material_id} passport`,
+  fill(
+    w,
     `<div class="page">
       <div class="k">Material passport · ${esc(project.name)}</div>
       <h1>${esc(m.material_id)}</h1><h2>${esc(m.name)}</h2>
@@ -127,7 +149,24 @@ function schematicMap(project: Project, w = 520, h = 360) {
   return `<svg width="100%" viewBox="0 0 ${w} ${h}" style="border:1px solid #eee;border-radius:8px">${lines}${dots}${proj}</svg>`;
 }
 
-export function printSummary(project: Project, shot: string, volumeShare?: number) {
+interface Seg {
+  value: number;
+  label: string;
+  color: string;
+}
+
+/** A labelled stacked bar: one segment per item, widths proportional to value. */
+function breakdown(title: string, total: string, segs: Seg[]) {
+  const items = segs.filter((x) => x.value > 0).sort((a, b) => b.value - a.value);
+  const sum = items.reduce((a, x) => a + x.value, 0) || 1;
+  const bar = items.map((x) => `<div style="flex:${x.value};background:${x.color}" title="${esc(x.label)}"></div>`).join('');
+  const labels = items.map((x) => `<span style="flex:${x.value}">${x.value / sum >= 0.07 ? esc(x.label) : ''}</span>`).join('');
+  return `<div class="bd"><div class="bd-head"><span class="k">${title}</span><b>${total}</b></div><div class="bd-bar">${bar}</div><div class="bd-labels">${labels}</div></div>`;
+}
+
+export async function printSummary(project: Project, shot: string, volumeShare?: number) {
+  const w = openWindow(`${project.name} summary`);
+  if (!w) return;
   const t = totals(project);
   const stats: [string, string][] = [
     ...(volumeShare != null ? [['Reused by volume', fmt.pct(volumeShare)] as [string, string]] : []),
@@ -140,23 +179,33 @@ export function printSummary(project: Project, shot: string, volumeShare?: numbe
     ['Avg. distance', fmt.km(t.avgDistanceKm)],
   ];
   const src = new Map(project.sources.map((s) => [s.source_id, s]));
-  const rows = project.materials
-    .map((m) => {
-      const x = metricsFor(m, project);
-      return `<tr><td style="white-space:nowrap"><span class="dot" style="background:${sourceColor(m.source_id)}"></span>${esc(m.material_id)}</td><td>${esc(m.name)}</td><td>${esc(src.get(m.source_id)?.name ?? m.source_id)}</td><td class="n">${fmt.km(x.distanceKm)}</td><td class="n">${fmt.kg(x.transportKg)}</td><td class="n">${fmt.kg(x.avoidedKg)}</td><td class="n">${fmt.money(x.costSaved)}</td></tr>`;
+  const per = project.materials.map((m) => ({ m, x: metricsFor(m, project), color: sourceColor(m.source_id) }));
+  const rows = per
+    .map(({ m, x, color }) => {
+      return `<tr><td style="white-space:nowrap"><span class="dot" style="background:${color}"></span>${esc(m.material_id)}</td><td>${esc(m.name)}</td><td>${esc(src.get(m.source_id)?.name ?? m.source_id)}</td><td class="n">${m.mass_kg ? fmt.kg(m.mass_kg) : '—'}</td><td class="n">${fmt.km(x.distanceKm)}</td><td class="n">${fmt.kg(x.transportKg)}</td><td class="n">${fmt.kg(x.avoidedKg)}</td><td class="n">${fmt.money(x.costSaved)}</td></tr>`;
     })
     .join('');
-  open(
-    `${project.name} summary`,
+  const charts = [
+    breakdown('Reclaimed mass · by source', fmt.kg(t.massKg), t.bySource.map((s) => ({ value: s.massKg, label: src.get(s.source_id)?.name ?? s.source_id, color: sourceColor(s.source_id) }))),
+    breakdown('Carbon avoided · by material', `${fmt.kg(t.avoidedKg)} CO₂e`, per.map(({ m, x, color }) => ({ value: x.avoidedKg, label: m.material_id, color }))),
+    breakdown('Transport emissions · by material', `${fmt.kg(t.transportKg)} CO₂e`, per.map(({ m, x, color }) => ({ value: x.transportKg, label: m.material_id, color }))),
+    breakdown('Cost saved · by material', fmt.money(t.costSaved), per.map(({ m, x, color }) => ({ value: x.costSaved, label: m.material_id, color }))),
+  ].join('');
+
+  const mapImg = await renderMapImage(project).catch(() => null);
+  const map = mapImg
+    ? `<img class="shot" src="${mapImg}"><div class="cap">© OpenStreetMap contributors · OpenFreeMap</div>`
+    : schematicMap(project);
+
+  fill(
+    w,
     `<div class="page">
       <div class="k">Reuse summary${project.location?.label ? ` · ${esc(project.location.label)}` : ''}</div>
       <h1>${esc(project.name)}</h1>
-      <div class="bar" style="display:flex;overflow:hidden">${t.bySource
-        .map((s) => `<div style="flex:${s.massKg || 1};background:${sourceColor(s.source_id)}"></div>`)
-        .join('')}</div>
       <div class="stats">${stats.map(([k, v]) => `<div class="stat"><span class="k">${k}</span><b>${v}</b></div>`).join('')}</div>
-      <div class="row"><div class="grow"><img class="shot" src="${shot}"></div><div class="grow">${schematicMap(project)}</div></div>
-      <table><tr><th>ID</th><th>Material</th><th>Source</th><th class="n">Distance</th><th class="n">Transport CO₂e</th><th class="n">Avoided CO₂e</th><th class="n">Saved</th></tr>${rows}</table>
+      <div class="row"><div class="grow"><img class="shot" src="${shot}"></div><div class="grow">${map}</div></div>
+      <div class="bds">${charts}</div>
+      <table class="mats"><tr><th>ID</th><th>Material</th><th>Source</th><th class="n">Mass</th><th class="n">Distance</th><th class="n">Transport CO₂e</th><th class="n">Avoided CO₂e</th><th class="n">Saved</th></tr>${rows}</table>
       <div class="foot"><span>Reuse Tool · distances are straight-line</span><span>${new Date().toLocaleDateString()}</span></div>
     </div>`,
   );
