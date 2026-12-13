@@ -422,6 +422,13 @@ details.more[open] summary { margin-bottom: 12px; }
 
 .mobile-only { display: none; }
 .sync-slot { justify-self: end; }
+.page-actions { display: flex; gap: 8px; padding: 18px 28px 0; }
+.page-actions:empty { display: none; }
+.pick-list { display: grid; margin-top: 10px; max-height: 55vh; overflow: auto; }
+.pick-row { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+.pick-row:hover { background: #fafafa; }
+.pick-row .grow { display: grid; }
+.modal .inv-add-inline { padding-left: 4px; margin-top: 6px; }
 .steps { margin: 0 0 14px; padding-left: 20px; display: grid; gap: 10px; line-height: 1.5; }
 .pin-stock { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--c); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); }
 
@@ -449,7 +456,8 @@ details.more[open] summary { margin-bottom: 12px; }
   .tools { top: 8px; right: 8px; }
   .import { grid-template-columns: 1fr; }
   .inventory { padding: 10px 12px 0; }
-  .brand-name { display: none; }
+  .page-actions { padding: 14px 16px 0; }
+  .page-actions .btn { height: 40px; padding: 0 16px; }
   .inv-tools { display: grid; grid-template-columns: 1fr 1fr; }
   .inv-tools .search { width: 100%; }
   .mobile-only { display: block; }
@@ -471,6 +479,7 @@ details.more[open] summary { margin-bottom: 12px; }
   .title.wide { max-width: 52vw; }
 }
 @media (max-width: 380px) {
+  .brand-name { display: none; }
   .topbar { gap: 4px; padding: 0 6px; }
   .topbar .icon-btn { width: 32px; }
   .seg button { padding: 0 7px; font-size: 12px; }

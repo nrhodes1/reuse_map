@@ -6,7 +6,7 @@ import { sourceColor } from '../lib/store';
 import { materialState, useInventory, type Tone } from '../lib/inventory/store';
 import { addPhoto, usePhoto } from '../lib/inventory/photos';
 import { go } from '../lib/nav';
-import { Icon } from './ui';
+import { Dot, Icon, Modal } from './ui';
 import ConnectDialog from './ConnectDialog';
 
 export function StatusPill({ tone, label }: { tone: Tone; label: string }) {
@@ -136,5 +136,34 @@ export function SyncPill() {
       </button>
       {open && <ConnectDialog onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+/** "+ Material" from the Inventory list: first choose where it's from. */
+export function PickSource({ onClose }: { onClose: () => void }) {
+  const inv = useInventory();
+  const [q, setQ] = useState('');
+  const needle = q.trim().toLowerCase();
+  const list = inv.sources.filter((s) => s.type !== 'depot' && (!needle || `${s.name} ${s.source_id} ${s.address ?? ''}`.toLowerCase().includes(needle)));
+  return (
+    <Modal title="Material from…" onClose={onClose}>
+      {inv.sources.length > 6 && <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search sources" />}
+      <div className="pick-list">
+        {list.map((s) => (
+          <button key={s.source_id} className="pick-row" onClick={() => go(`/inventory/s/${encodeURIComponent(s.source_id)}/new`)}>
+            <Dot color={sourceColor(s.source_id)} size={12} />
+            <span className="grow">
+              <b>{s.name}</b>
+              <span className="muted small">{s.address}</span>
+            </span>
+            <span className="mono muted">{s.source_id}</span>
+          </button>
+        ))}
+        {!list.length && <div className="muted small">No match</div>}
+      </div>
+      <button className="inv-add-inline" onClick={() => go('/inventory/new')}>
+        <Icon name="plus" size={14} /> New source
+      </button>
+    </Modal>
   );
 }
