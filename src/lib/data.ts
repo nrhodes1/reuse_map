@@ -1,8 +1,8 @@
 import Papa from 'papaparse';
-import type { LatLng, Material, MaterialMetrics, Project, Row, Source } from './types';
+import type { Allocation, Contact, LatLng, Material, MaterialMetrics, Project, Row, Source } from './types';
 import { TRANSPORT_FACTORS, division } from './config';
 
-const num = (v: string | undefined) => {
+export const num = (v: string | undefined) => {
   if (v == null) return 0;
   const n = parseFloat(String(v).replace(/[$,\s]/g, ''));
   return Number.isFinite(n) ? n : 0;
@@ -19,7 +19,7 @@ export function toSource(r: Row): Source {
   return {
     source_id: (r.source_id ?? '').trim(),
     name: r.name ?? r.source_name ?? '',
-    type: (r.type ?? 'building').trim().toLowerCase(),
+    type: normType(r.type),
     address: r.address,
     lat: num(r.lat ?? r.latitude),
     lng: num(r.lng ?? r.lon ?? r.longitude),
@@ -27,12 +27,54 @@ export function toSource(r: Row): Source {
   };
 }
 
+/** "yard" was the old name for depot. */
+const normType = (t?: string) => {
+  const v = (t ?? 'building').trim().toLowerCase();
+  return v === 'yard' || v === 'salvage yard' ? 'depot' : v || 'building';
+};
+
+export const splitPhotos = (v?: string) => (v ?? '').split(/[\s,]+/).filter(Boolean);
+
+export function toContact(r: Row): Contact {
+  return {
+    contact_id: r.contact_id ?? '',
+    source_id: (r.source_id ?? '').trim(),
+    name: r.name ?? '',
+    role: r.role,
+    organization: r.organization,
+    phone: r.phone,
+    email: r.email,
+    raw: r,
+  };
+}
+
+export function toAllocation(r: Row): Allocation {
+  return {
+    allocation_id: r.allocation_id ?? '',
+    material_id: (r.material_id ?? '').trim(),
+    project_id: r.project_id ?? '',
+    project_name: r.project_name ?? '',
+    quantity: num(r.quantity),
+    raw: r,
+  };
+}
+
+/** Rename legacy columns (via_yard_id) so old sheets and CSVs still read. */
+export function normalizeRow(r: Row): Row {
+  if ('via_yard_id' in r) {
+    const { via_yard_id, ...rest } = r;
+    return { ...rest, via_depot_id: rest.via_depot_id || via_yard_id };
+  }
+  if (r.type && /yard/i.test(r.type)) return { ...r, type: 'depot' };
+  return r;
+}
+
 export function toMaterial(r: Row): Material {
   return {
     material_id: (r.material_id ?? r.reuse_id ?? '').trim(),
     name: r.name ?? r.material_name ?? '',
     source_id: (r.source_id ?? '').trim(),
-    via_yard_id: r.via_yard_id?.trim() || undefined,
+    via_depot_id: (r.via_depot_id ?? r.via_yard_id)?.trim() || undefined,
     masterformat: r.masterformat,
     quantity: num(r.quantity),
     unit: r.unit,
@@ -40,7 +82,8 @@ export function toMaterial(r: Row): Material {
     cost_per_unit: num(r.cost_per_unit),
     new_cost_per_unit: num(r.new_cost_per_unit),
     new_carbon_per_unit: num(r.new_carbon_per_unit),
-    transport_mode: r.transport_mode?.trim().toLowerCase(),
+    transport_mode: r.transport_mode?.trim().toLowerCase() || undefined,
+    photos: splitPhotos(r.photos ?? r.photo_url),
     raw: r,
   };
 }
@@ -57,27 +100,12 @@ export function parseDataFiles(texts: string[]): { sources: Source[]; materials:
   const sources: Source[] = [];
   const materials: Material[] = [];
   for (const t of texts) {
-    const rows = parseCsv(t);
+    const rows = parseCsv(t).map(normalizeRow);
     const kind = detectKind(rows);
     if (kind === 'sources') sources.push(...rows.map(toSource));
     else if (kind === 'materials') materials.push(...rows.map(toMaterial));
   }
   return { sources: sources.filter((s) => s.source_id), materials: materials.filter((m) => m.material_id) };
-}
-
-/** Reads the "Sources" and "Materials" tabs of a Google Sheet shared as "anyone with the link". */
-export async function fetchGoogleSheet(url: string) {
-  const id = url.match(/\/d\/([a-zA-Z0-9_-]{20,})/)?.[1];
-  if (!id) throw new Error('Not a Google Sheets link');
-  const tab = async (name: string) => {
-    const r = await fetch(
-      `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}`,
-    );
-    if (!r.ok) throw new Error(`Could not read the ${name} tab`);
-    return r.text();
-  };
-  const [s, m] = await Promise.all([tab('Sources'), tab('Materials')]);
-  return parseDataFiles([s, m]);
 }
 
 // ---- geography & metrics ------------------------------------------------
@@ -94,10 +122,10 @@ export function haversineKm(a: LatLng, b: LatLng) {
 export function metricsFor(m: Material, project: Project): MaterialMetrics {
   const byId = new Map(project.sources.map((s) => [s.source_id, s]));
   const src = byId.get(m.source_id);
-  const yard = m.via_yard_id ? byId.get(m.via_yard_id) : undefined;
+  const depot = m.via_depot_id ? byId.get(m.via_depot_id) : undefined;
   const legs: LatLng[] = [];
   if (src) legs.push(src);
-  if (yard) legs.push(yard);
+  if (depot) legs.push(depot);
   if (project.location) legs.push(project.location);
   let distanceKm = 0;
   for (let i = 1; i < legs.length; i++) distanceKm += haversineKm(legs[i - 1], legs[i]);
@@ -190,6 +218,6 @@ export const humanize = (k: string) =>
   k.replace(/_id$/, '').replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 export const TEMPLATE_SOURCES =
-  'source_id,name,type,address,lat,lng,year_built,contact,notes\nS01,Example Warehouse,building,"City, ST",45.5,-122.6,1920,,\nY01,Example Salvage Yard,yard,"City, ST",45.6,-122.7,,,\n';
+  'source_id,name,type,address,lat,lng,year_built,notes\nEXW,Example Warehouse,building,"City, ST",42.36,-71.06,1920,\nEXD,Example Salvage Depot,depot,"City, ST",42.40,-71.05,,\n';
 export const TEMPLATE_MATERIALS =
-  'material_id,name,source_id,via_yard_id,masterformat,quantity,unit,mass_kg,cost_per_unit,new_cost_per_unit,new_carbon_per_unit,transport_mode,collected_date,collected_by,condition,notes\nRU-001,Reclaimed Timber,S01,Y01,06 13 00,5,m³,2600,1300,1650,150,truck,2025-01-01,,,\n';
+  'material_id,name,source_id,via_depot_id,masterformat,quantity,unit,mass_kg,cost_per_unit,new_cost_per_unit,new_carbon_per_unit,transport_mode,collected_date,collected_by,condition,notes\nEXW-01,Reclaimed Timber,EXW,EXD,06 13 00,5,m³,2600,1300,1650,150,truck,2025-01-01,,Good,\n';

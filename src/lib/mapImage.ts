@@ -14,7 +14,7 @@ maplibregl.setWorkerUrl(workerUrl);
  * Returns null if the map can't be drawn, so the caller can fall back.
  */
 export async function renderMapImage(project: Project, width = 540, height = 380): Promise<string | null> {
-  const used = new Set(project.materials.flatMap((m) => [m.source_id, m.via_yard_id]).filter(Boolean));
+  const used = new Set(project.materials.flatMap((m) => [m.source_id, m.via_depot_id]).filter(Boolean));
   const sources = project.sources.filter((s) => used.has(s.source_id) && (s.lat || s.lng));
   const coords = [...sources, ...(project.location ? [project.location] : [])];
   if (coords.length < 2) return null;
@@ -51,7 +51,7 @@ export async function renderMapImage(project: Project, width = 540, height = 380
     const pts = [
       ...sources.map((s) => ({
         type: 'Feature' as const,
-        properties: { name: s.name, kind: s.type === 'yard' ? 'yard' : 'source', color: s.type === 'yard' ? '#ffffff' : sourceColor(s.source_id) },
+        properties: { name: s.name, kind: s.type === 'depot' ? 'depot' : 'source', color: s.type === 'depot' ? '#ffffff' : sourceColor(s.source_id) },
         geometry: { type: 'Point' as const, coordinates: [s.lng, s.lat] },
       })),
       ...(project.location
@@ -67,8 +67,8 @@ export async function renderMapImage(project: Project, width = 540, height = 380
       source: 'pts',
       paint: {
         'circle-color': ['get', 'color'],
-        'circle-radius': ['match', ['get', 'kind'], 'project', 7, 'yard', 5, 6],
-        'circle-stroke-color': ['match', ['get', 'kind'], 'yard', '#111111', '#ffffff'],
+        'circle-radius': ['match', ['get', 'kind'], 'project', 7, 'depot', 5, 6],
+        'circle-stroke-color': ['match', ['get', 'kind'], 'depot', '#111111', '#ffffff'],
         'circle-stroke-width': 2,
       },
     });

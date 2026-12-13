@@ -1,0 +1,12 @@
+contact_id,source_id,name,role,organization,phone,email
+c-ccm-1,CCM,Dana Ruiz,Deconstruction lead,Harbor Deconstruction Co.,(508) 555-0141,dana@example.com
+c-leg-1,LEG,Pat Kim,Facilities manager,Worcester Public Schools,(508) 555-0177,
+c-hol-1,HOL,Sam Hollis,Owner,,(781) 555-0123,sam@example.com
+c-mer-1,MER,Lee Park,Property manager,Meridian Property Group,(401) 555-0190,lee@example.com
+c-bgh-1,BGH,Ruth Abbott,Secretary,Bolton Grange,,ruth@example.com
+c-rvh-1,RVH,Marco Silva,General manager,Riverside Hotel LLC,(207) 555-0158,
+c-kwb-1,KWB,Ana Costa,Owner,Merrimack Brick Salvage,(978) 555-0112,ana@example.com
+c-nms-1,NMS,Facilities office,,Springfield Public Schools,(413) 555-0100,
+c-msm-1,MSM,Jordan Avery,Owner's rep,Moody Street Partners,(781) 555-0166,jordan@example.com
+c-msm-2,MSM,Chris Lane,Site super,Lane Builders,(781) 555-0102,
+c-msd-1,MSD,Intake desk,,Mystic Salvage,(617) 555-0130,intake@example.com

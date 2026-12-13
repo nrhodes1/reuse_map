@@ -15,6 +15,13 @@ export function materialLink(project: Project, materialId: string) {
   return u.toString();
 }
 
+/** Link a QR label opens: the material's Inventory record. */
+export function inventoryLink(materialId: string) {
+  const u = new URL(window.location.href);
+  u.hash = `#/inventory/m/${encodeURIComponent(materialId)}`;
+  return u.toString();
+}
+
 export function qrDataUrl(text: string) {
   return QRCode.toDataURL(text, { margin: 1, width: 480, color: { dark: '#111111', light: '#ffffff' } });
 }
@@ -48,6 +55,14 @@ td.n,th.n{text-align:right}
 .bd-labels span{font-size:8px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:3px;min-width:0}
 table.mats td,table.mats th{font-size:10px}
 table.mats th,table.mats td.n{white-space:nowrap}
+.labels{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:10mm 8mm}
+.labels-page{padding:0}
+.label{display:flex;gap:3mm;align-items:center;height:34mm;padding:3mm;border:1px dashed #ccc;margin:-0.5px;break-inside:avoid;overflow:hidden}
+.label img{width:27mm;height:27mm;flex:none}
+.label .id{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.05}
+.label .nm{font-size:9px;line-height:1.25;margin-top:2px;max-height:3.75em;overflow:hidden}
+.label .src{font-size:8px;color:#777;margin-top:2px}
+.label .bar{height:4px;border-radius:2px;margin:0 0 3px;width:14mm}
 .noprint button{font:inherit;font-size:13px;padding:8px 16px;border-radius:99px;border:0;background:#111;color:#fff;cursor:pointer}
 `;
 
@@ -137,15 +152,15 @@ function within<T>(p: Promise<T>, ms: number, fallback: T) {
 export async function printPassport(project: Project, m: Material, shot: string) {
   const w = openWindow(`${m.material_id} passport`);
   const src = project.sources.find((s) => s.source_id === m.source_id);
-  const yard = project.sources.find((s) => s.source_id === m.via_yard_id);
+  const depot = project.sources.find((s) => s.source_id === m.via_depot_id);
   const x = metricsFor(m, project);
   const color = sourceColor(m.source_id);
   const qr = await qrDataUrl(materialLink(project, m.material_id));
   const div = division(m.masterformat);
-  const extra = Object.entries(m.raw).filter(([k, v]) => v && !MATERIAL_FIELDS.includes(k) && k !== 'dimensions');
+  const extra = Object.entries(m.raw).filter(([k, v]) => v && !MATERIAL_FIELDS.includes(k) && k !== 'demo');
   const rows: [string, string][] = [
     ['Source', `${src?.name ?? m.source_id}${src?.address ? ` — ${src.address}` : ''}`],
-    ...(yard ? [['Via', `${yard.name}`] as [string, string]] : []),
+    ...(depot ? [['Via', `${depot.name}`] as [string, string]] : []),
     ['MasterFormat', `${m.masterformat ?? ''} ${div ? `· ${div.name}` : ''}`],
     ['Quantity', `${fmt.num(m.quantity)} ${m.unit ?? ''}${m.mass_kg ? ` · ${fmt.kg(m.mass_kg)}` : ''}`],
     ['Dimensions', m.raw.dimensions ?? ''],
@@ -176,7 +191,7 @@ export async function printPassport(project: Project, m: Material, shot: string)
 }
 
 function schematicMap(project: Project, w = 520, h = 360) {
-  const used = new Set(project.materials.flatMap((m) => [m.source_id, m.via_yard_id]).filter(Boolean));
+  const used = new Set(project.materials.flatMap((m) => [m.source_id, m.via_depot_id]).filter(Boolean));
   const pts = project.sources.filter((s) => used.has(s.source_id));
   const all = [...pts, ...(project.location ? [project.location] : [])];
   if (!all.length) return '';
@@ -197,8 +212,8 @@ function schematicMap(project: Project, w = 520, h = 360) {
   const dots = pts
     .map((p) => {
       const [x, y] = P(p.lat, p.lng);
-      const c = p.type === 'yard' ? '#111' : sourceColor(p.source_id);
-      return p.type === 'yard'
+      const c = p.type === 'depot' ? '#111' : sourceColor(p.source_id);
+      return p.type === 'depot'
         ? `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="#fff" stroke="#111" stroke-width="2"/>`
         : `<circle cx="${x}" cy="${y}" r="6" fill="${c}" stroke="#fff" stroke-width="2"/><text x="${x + 9}" y="${y + 3}" font-size="9" fill="#555">${esc(p.name)}</text>`;
     })
@@ -271,4 +286,16 @@ export async function printSummary(project: Project, shot: string, volumeShare?:
       <div class="foot"><span>Reuse Tool · distances are straight-line</span><span>${new Date().toLocaleDateString()}</span></div>
     </div>`,
   );
+}
+
+/** A sheet of QR labels, three across, to cut out and stick on. */
+export async function printLabels(materials: Material[], inv: { source: Map<string, { name: string }> }) {
+  const w = openWindow(materials.length === 1 ? `${materials[0].material_id} label` : 'Labels');
+  const cells = await Promise.all(
+    materials.map(async (m) => {
+      const qr = await qrDataUrl(inventoryLink(m.material_id));
+      return `<div class="label"><img src="${qr}"><div><div class="bar" style="background:${sourceColor(m.source_id)}"></div><div class="id">${esc(m.material_id)}</div><div class="nm">${esc(m.name)}</div><div class="src">${esc(inv.source.get(m.source_id)?.name ?? m.source_id)}</div></div></div>`;
+    }),
+  );
+  fill(w, `<div class="page labels-page"><div class="labels">${cells.join('')}</div></div>`);
 }

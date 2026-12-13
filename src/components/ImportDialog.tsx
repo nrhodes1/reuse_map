@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import type { Project } from '../lib/types';
-import { fetchGoogleSheet, parseDataFiles, TEMPLATE_MATERIALS, TEMPLATE_SOURCES } from '../lib/data';
-import { saveIfc, updateProject } from '../lib/store';
+import { parseDataFiles, TEMPLATE_MATERIALS, TEMPLATE_SOURCES } from '../lib/data';
+import { saveIfc } from '../lib/store';
+import { reserve, upsert } from '../lib/inventory/store';
+import { go } from '../lib/nav';
 import { Icon, Modal, toast } from './ui';
 
 const blobUrl = (text: string) => URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
@@ -9,7 +11,6 @@ const blobUrl = (text: string) => URL.createObjectURL(new Blob([text], { type: '
 export default function ImportDialog({ project, onClose }: { project: Project; onClose: () => void }) {
   const [ifc, setIfc] = useState<File | null>(null);
   const [csvs, setCsvs] = useState<File[]>([]);
-  const [sheet, setSheet] = useState(project.sheetUrl ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [over, setOver] = useState<string | null>(null);
@@ -27,16 +28,19 @@ export default function ImportDialog({ project, onClose }: { project: Project; o
     setBusy(true);
     setErr('');
     try {
-      let data: { sources: Project['sources']; materials: Project['materials'] } | null = null;
-      if (csvs.length) data = parseDataFiles(await Promise.all(csvs.map((f) => f.text())));
-      else if (sheet.trim() && (sheet.trim() !== project.sheetUrl || !ifc)) data = await fetchGoogleSheet(sheet.trim());
-      if (data) {
+      if (!ifc && !csvs.length) throw new Error('Add a model or data');
+      if (csvs.length) {
+        const data = parseDataFiles(await Promise.all(csvs.map((f) => f.text())));
         if (!data.materials.length) throw new Error('No materials found. Check the column headers.');
-        await updateProject(project.id, { ...data, sheetUrl: csvs.length ? undefined : sheet.trim() || undefined });
+        // CSV data goes into the Inventory, reserved in full for this project
+        for (const s of data.sources) upsert('sources', s.raw);
+        for (const m of data.materials) {
+          upsert('materials', m.raw);
+          reserve(m.material_id, project, m.quantity);
+        }
+        toast(`${data.materials.length} materials · ${data.sources.length} sources added to Inventory`);
       }
       if (ifc) await saveIfc(project.id, ifc.name, await ifc.arrayBuffer());
-      if (!data && !ifc) throw new Error('Add a model or data');
-      if (data) toast(`${data.materials.length} materials · ${data.sources.length} sources`);
       onClose();
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -85,7 +89,7 @@ export default function ImportDialog({ project, onClose }: { project: Project; o
           <input ref={ifcIn} type="file" accept=".ifc" hidden onChange={(e) => e.target.files && take(e.target.files)} />
         </section>
         <section>
-          <div className="step">2 · Data</div>
+          <div className="step">2 · Data <span className="muted">(optional)</span></div>
           {zone(
             'csv',
             csvs.length ? (
@@ -103,16 +107,12 @@ export default function ImportDialog({ project, onClose }: { project: Project; o
             () => csvIn.current?.click(),
           )}
           <input ref={csvIn} type="file" accept=".csv,.tsv,.txt" multiple hidden onChange={(e) => e.target.files && take(e.target.files)} />
-          <div className="or">or</div>
-          <input
-            className="input"
-            value={sheet}
-            onChange={(e) => setSheet(e.target.value)}
-            placeholder="Google Sheet link"
-            disabled={csvs.length > 0}
-          />
           <div className="hint">
-            Tabs named <b>Sources</b> and <b>Materials</b>, shared as “anyone with the link”. Templates:{' '}
+            Optional. Materials tagged in the model are found in the{' '}
+            <a href="#/inventory" onClick={(e) => (e.preventDefault(), onClose(), go('/inventory'))}>
+              Inventory
+            </a>{' '}
+            automatically. CSVs are added to it. Templates:{' '}
             <a href={blobUrl(TEMPLATE_SOURCES)} download="sources.csv">
               sources
             </a>
@@ -125,7 +125,7 @@ export default function ImportDialog({ project, onClose }: { project: Project; o
       </div>
       {err && <div className="error">{err}</div>}
       <div className="actions">
-        <button className="btn primary" onClick={run} disabled={busy || (!ifc && !csvs.length && !sheet.trim())}>
+        <button className="btn primary" onClick={run} disabled={busy || (!ifc && !csvs.length)}>
           {busy ? 'Importing…' : 'Import'}
         </button>
       </div>

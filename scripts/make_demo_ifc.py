@@ -5,7 +5,7 @@ The models mimic what Revit's IFC exporter produces when assemblies are split
 into Parts ("Export parts as building elements"): each wall / roof / floor
 layer is an IfcBuildingElementPart aggregated under its host, with its own
 IfcMaterial. Reused materials carry the reuse ID at the start of the
-material name (e.g. "RU-004 Reclaimed Cedar Siding") and in a material
+material name (e.g. "HOL-01 Reclaimed Cedar Siding") and in a material
 property set (Pset_ReuseProvenance.ReuseID).
 
     python3 scripts/make_demo_ifc.py
@@ -225,14 +225,14 @@ def fern_hill():
     m.storey("Roof", 7.0)
 
     # --- materials ------------------------------------------------------
-    posts = m.mat("RU-001 Reclaimed Douglas Fir Timber 12x12", "wood", "RU-001")
-    beams = m.mat("RU-002 Reclaimed Douglas Fir Timber 6x14", "wood", "RU-002")
-    maple = m.mat("RU-003 Reclaimed Maple Gym Flooring", "wood", "RU-003")
-    cedar = m.mat("RU-004 Reclaimed Western Red Cedar Siding", "wood", "RU-004")
-    rwin = m.mat("RU-005 Reclaimed Aluminum-Clad Window", "glass", "RU-005")
-    rentry = m.mat("RU-006 Reclaimed Fir Entry Door", "wood", "RU-006")
-    rdoor = m.mat("RU-007 Reclaimed Solid-Core Door", "wood", "RU-007")
-    brick = m.mat("RU-008 Reclaimed Common Brick", "brick", "RU-008")
+    posts = m.mat("CCM-01 Reclaimed Douglas Fir Timber 12x12", "wood", "CCM-01")
+    beams = m.mat("CCM-02 Reclaimed Douglas Fir Timber 6x14", "wood", "CCM-02")
+    maple = m.mat("LEG-01 Reclaimed Maple Gym Flooring", "wood", "LEG-01")
+    cedar = m.mat("HOL-01 Reclaimed Western Red Cedar Siding", "wood", "HOL-01")
+    rwin = m.mat("MER-01 Reclaimed Aluminum-Clad Window", "glass", "MER-01")
+    rentry = m.mat("BGH-01 Reclaimed Fir Entry Door", "wood", "BGH-01")
+    rdoor = m.mat("RVH-01 Reclaimed Solid-Core Door", "wood", "RVH-01")
+    brick = m.mat("KWB-01 Reclaimed Common Brick", "brick", "KWB-01")
 
     concrete = m.mat("Concrete, Cast-in-Place", "concrete")
     clt = m.mat("CLT Panel 5-ply", "wood")
@@ -386,9 +386,9 @@ def ash_street():
     m.storey("Level 1", 0.0)
     m.storey("Roof", 3.4)
 
-    brick = m.mat("RU-101 Reclaimed Common Brick", "brick", "RU-101")
-    glulam_r = m.mat("RU-102 Reclaimed Glulam Beam", "wood", "RU-102")
-    sink = m.mat("RU-103 Reclaimed Fir Flooring", "wood", "RU-103")
+    brick = m.mat("KWB-01 Reclaimed Common Brick", "brick", "KWB-01")
+    glulam_r = m.mat("NMS-01 Reclaimed Glulam Beam", "wood", "NMS-01")
+    sink = m.mat("HOL-02 Reclaimed Fir Flooring", "wood", "HOL-02")
     concrete = m.mat("Concrete, Cast-in-Place", "concrete")
     sheath = m.mat("Plywood Sheathing", "wood")
     studs = m.mat("Wood Stud 2x6 with Mineral Wool", "wood")

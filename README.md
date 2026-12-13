@@ -5,8 +5,9 @@ See where every reclaimed material in a building came from.
 Load a building model (IFC) and a provenance database. Reused materials light up in 3D, coloured by source. Click one to see its full record, and see on the map how far it travelled.
 
 - **Portfolio:** every project, with totals and one map of all buildings and sources.
+- **Inventory:** the shared database of sources, contacts and reclaimed material families. Log them on site from a phone, with photos, and get an ID to write on each material.
 - **3D:** reused materials in bold colour; everything else ghosted. Includes a section cut, level isolation, source and MasterFormat filters, and a summary panel.
-- **Split / Map:** source → (salvage yard) → building routes, with distance and transport CO₂e for each material.
+- **Split / Map:** source → (depot) → building routes, with distance and transport CO₂e for each material.
 - **Data:** the full database as tables. Any extra column you add to the sheet appears automatically.
 - **Export:** a one-page summary sheet and a material passport for each material, with a QR code (print or save as PDF).
 
@@ -16,7 +17,38 @@ npm run dev      # http://localhost:5173
 npm run build    # static site in dist/ (Netlify, GitHub Pages, …)
 ```
 
-The basemap is [OpenFreeMap](https://openfreemap.org) (OpenStreetMap data): free, with no API key and no usage limits. Everything runs in the browser for now. Projects are stored in the browser (IndexedDB), and files are never uploaded anywhere.
+The basemap is [OpenFreeMap](https://openfreemap.org) (OpenStreetMap data): free, with no API key and no usage limits. Projects and model files stay in the browser (IndexedDB). The Inventory is saved on the device first and synced to a Google Sheet when one is connected.
+
+---
+
+## Inventory
+
+**Projects · Map · Inventory** at the top of the portfolio. The Inventory holds:
+
+- **Sources:** buildings being taken apart, and depots that materials pass through. Each has a short code (`CCM`), a location, photos and **contacts**.
+- **Materials:** one record per material family from a source: all bricks of one kind share an ID, a different brick gets its own. IDs are the source code plus a number: `CCM-01`, `CCM-02`…
+- **Reservations:** how much of a material each project takes, so one batch can be split across projects. Status follows from them: *In building*, *Available*, *Part reserved*, *Reserved*, *Installed* (tagged in a project's model).
+
+### On site
+
+1. **+ Source** → name (the code is suggested), *Use my location*, contacts, photos.
+2. **+ Material** → photos first, then division and section, quantity and unit, condition. Save.
+3. The ID is shown large: write it on the material. **Label** prints QR stickers that open the record.
+
+It works offline: open the site once with signal (or add it to the home screen) and it keeps working without signal. Changes wait on the phone and sync when you're back online. If two people pick the same ID offline, whoever syncs second gets the next free ID and is told to relabel. If they logged the same building, the two are merged.
+
+### Connect a Google Sheet
+
+The Inventory starts on each device on its own. To share it:
+
+1. Make a Google Sheet. **Extensions ▸ Apps Script**, paste [`apps-script/Code.gs`](apps-script/Code.gs), save.
+2. **Deploy ▸ New deployment ▸ Web app**. Execute as *Me*, access *Anyone*. Authorize.
+3. In the app, **Inventory ▸ This device only ▸** paste the web app URL.
+4. **Copy setup link** and send it to the team: opening it connects their device.
+
+Tabs **Sources, Contacts, Materials, Allocations** are created automatically, and photos go to a Drive folder named *Reuse Tool photos*. You can edit the Sheet directly too; changes show up in the app on the next sync (every minute, and when the app is opened). To connect everyone automatically, put the URL in `INVENTORY_URL` in `src/lib/config.ts`.
+
+Anyone with the web app URL can read and edit. Sign-in and roles come with the Supabase backend: `src/lib/inventory/backend.ts` is the interface to implement, and `supabase/schema.sql` has the tables.
 
 ---
 
@@ -24,13 +56,13 @@ The basemap is [OpenFreeMap](https://openfreemap.org) (OpenStreetMap data): free
 
 ### 1. Tag materials with a reuse ID
 
-Give each reclaimed **material** an ID at the start of its Revit material name:
+Give each reclaimed **material** its Inventory ID at the start of its Revit material name:
 
 ```
-RU-004 Reclaimed Western Red Cedar Siding
+HOL-01 Reclaimed Western Red Cedar Siding
 ```
 
-Material names always survive IFC export, so this is the most reliable link. Use one ID per material type from a source: all bricks of one kind share an ID, and a different brick gets a different ID.
+Material names always survive IFC export, so this is the most reliable link. The model is matched against the whole Inventory: anything tagged is counted in the project, even before it's reserved.
 
 The app also reads, in this order of preference:
 
@@ -52,42 +84,47 @@ The demo models in `public/demo/` are built the same way: `python3 scripts/make_
 
 ---
 
-## Database
+## Importing data
 
-Use two tables, either as two CSV files or as two tabs of a Google Sheet named **Sources** and **Materials**. A Google Sheet must be shared as "anyone with the link can view". Column names are case-insensitive.
+Project **Import** takes the model plus, optionally, CSV files. CSV rows are added to the Inventory and reserved in full for that project. Column names are case-insensitive; the Sheet tabs use the same columns.
 
-**Sources**: buildings that were taken apart, plus salvage yards.
+**Sources**
 
 | column | |
 |---|---|
-| `source_id` | e.g. `S01`, `Y01` |
+| `source_id` | short code, e.g. `CCM` |
 | `name`, `address` | |
-| `type` | `building` or `yard` |
+| `type` | `building` or `depot` |
 | `lat`, `lng` | decimal degrees |
-| `year_built`, `contact`, `notes`, `photo_url` | optional |
+| `year_built`, `removal_date`, `notes`, `photos` | optional |
 
-**Materials**: one row per reuse ID.
+**Contacts**: `contact_id`, `source_id`, `name`, `role`, `organization`, `phone`, `email`.
+
+**Materials**: one row per material family.
 
 | column | |
 |---|---|
-| `material_id` | the ID used in Revit, e.g. `RU-004` |
+| `material_id` | the ID used in Revit, e.g. `CCM-01` |
 | `name` | |
 | `source_id` | where it came from |
-| `via_yard_id` | optional salvage yard it passed through |
+| `via_depot_id` | optional depot it passed through |
+| `status` | `in_building` or `available` |
 | `masterformat` | e.g. `06 13 00`; the division is derived from it |
-| `quantity`, `unit`, `mass_kg` | |
+| `quantity`, `unit`, `mass_kg` | total for the family |
 | `cost_per_unit`, `new_cost_per_unit` | used for cost saved |
 | `new_carbon_per_unit` | kg CO₂e of the new equivalent, used for carbon avoided |
 | `transport_mode` | `truck`, `van`, `rail`, `ship`, `barge`, `air` |
-| `collected_date`, `collected_by`, `condition`, `notes`, `photo_url` | optional |
+| `collected_date`, `collected_by`, `condition`, `dimensions`, `notes`, `photos` | optional |
 
-Any other column is shown as-is in the info panel, the data table and the passport, so you can add fields without changing code.
+**Allocations**: `allocation_id`, `material_id`, `project_id`, `project_name`, `quantity`.
+
+Any other column is shown as-is in the app, so you can add fields without changing code. Older sheets with `yard` / `via_yard_id` still read.
 
 ### How the numbers are worked out
 
-- **Distance:** straight-line distance from source → yard (if any) → building.
+- **Distance:** straight-line distance from source → depot (if any) → building.
 - **Transport CO₂e:** distance × mass × the factor for the mode. Factors are in kg CO₂e per tonne-km, set in `src/lib/config.ts`.
-- **Carbon avoided:** `new_carbon_per_unit × quantity`.
+- **Carbon avoided:** `new_carbon_per_unit × quantity` (the project's reserved quantity; mass is scaled to match).
 - **Net CO₂e saved:** carbon avoided − transport.
 - **Cost saved:** `(new_cost_per_unit − cost_per_unit) × quantity`.
 - **Reused by volume:** reused element volume ÷ total model volume, from the IFC geometry.
@@ -99,22 +136,24 @@ Any other column is shown as-is in the info panel, the data table and the passpo
 ```
 src/lib/ifc.ts        IFC loading (web-ifc): geometry, materials, layers, storeys, site
 src/lib/viewer.ts     three.js viewer: styling, picking, section cut, snapshots
-src/lib/data.ts       CSV / Google Sheet parsing, distances, carbon and cost
-src/lib/store.ts      local storage: projects, IFC files, source colours
+src/lib/data.ts       CSV parsing, distances, carbon and cost
+src/lib/store.ts      projects and IFC files (this browser)
+src/lib/inventory/    Inventory: store + offline queue + sync, Google Sheet backend, photos, IDs
+src/lib/resolve.ts    joins a project with its share of the Inventory
 src/lib/print.ts      summary sheet + material passport
 src/lib/basemap.ts    OpenFreeMap basemap, converted to greyscale
 src/components/       React UI
 scripts/              demo model generator
+apps-script/          the Google Sheet script
+supabase/             schema for the future backend
+public/sw.js          offline cache
 ```
-
-`store.ts` is the only module that knows where data lives, so a backend can replace it later.
 
 ## Roadmap
 
-1. **Backend + sharing:** saved projects, view-only share links, editing records in the app. QR codes then resolve for anyone, not only on the browser that made them.
+1. **Supabase backend:** sign-in with roles (viewer, collector, editor), projects and models stored server-side, so share links and QR codes work for everyone.
 2. **Revit sync:** two options to try:
    - **Speckle:** free Revit connector; "Publish" in Revit updates the web app. Fastest route; geometry and parameters come through together.
-   - **Revit add-in button:** a small pyRevit or .NET add-in that sends element IDs, materials and reuse IDs straight to the app's API, and can pull IDs back down into Revit.
-3. **On-site collection app:** create a source, log its metadata, then tag each material type to be reclaimed (MasterFormat division, photos, quantity, condition) and get an ID to write on it. Those IDs go into the Revit material names, and the viewer picks everything up. The Sources → Materials structure above is already shaped for this.
+   - **Revit add-in button:** a small pyRevit or .NET add-in that lists Inventory IDs to pick from, writes them into material names, and sends the model back.
 
 The demo projects, sources and people are fictional.

@@ -53,6 +53,27 @@ const paths: Record<string, ReactNode> = {
     </>
   ),
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
+  camera: (
+    <>
+      <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  phone: <path d="M6 3h3l2 5-2.5 1.5a11 11 0 006 6L16 13l5 2v3a2 2 0 01-2 2A16 16 0 014 5a2 2 0 012-2z" />,
+  mail: (
+    <>
+      <path d="M3 6h18v12H3z" />
+      <path d="M3 7l9 6 9-6" />
+    </>
+  ),
+  edit: <path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4" />,
+  chevron: <path d="M9 5l7 7-7 7" />,
+  box: (
+    <>
+      <path d="M4 7l8-4 8 4v10l-8 4-8-4z" />
+      <path d="M4 7l8 4 8-4M12 11v10" />
+    </>
+  ),
 };
 
 export function Icon({ name, size = 18 }: { name: keyof typeof paths | string; size?: number }) {
@@ -84,21 +105,23 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   );
 }
 
-let pushToast: (msg: string) => void = () => {};
-export const toast = (msg: string) => pushToast(msg);
+let pushToast: (msg: string, important?: boolean) => void = () => {};
+/** Important messages stay longer and aren't replaced by ordinary ones. */
+export const toast = (msg: string, important = false) => pushToast(msg, important);
 
 export function Toaster() {
-  const [msg, setMsg] = useState<{ text: string; key: number } | null>(null);
+  const [msg, setMsg] = useState<{ text: string; key: number; important: boolean } | null>(null);
   useEffect(() => {
-    pushToast = (text) => setMsg({ text, key: Date.now() });
+    pushToast = (text, important = false) =>
+      setMsg((cur) => (cur?.important && !important ? cur : { text, key: Date.now(), important }));
   }, []);
   useEffect(() => {
     if (!msg) return;
-    const t = setTimeout(() => setMsg(null), 4200);
+    const t = setTimeout(() => setMsg(null), msg.important ? 12000 : 4200);
     return () => clearTimeout(t);
   }, [msg]);
   return msg ? (
-    <div className="toast" key={msg.key}>
+    <div className={`toast ${msg.important ? 'important' : ''}`} key={msg.key} onClick={() => setMsg(null)}>
       {msg.text}
     </div>
   ) : null;

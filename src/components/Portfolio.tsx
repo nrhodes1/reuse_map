@@ -1,14 +1,20 @@
 import { useMemo, useState } from 'react';
 import type { Project } from '../lib/types';
 import { createProject, deleteProject, resetDemos, sourceColor } from '../lib/store';
+import { materialState, useInventory } from '../lib/inventory/store';
+import InventoryList, { installedSet } from './InventoryList';
 import { fmt, metricsFor, totals } from '../lib/data';
 import { go } from '../lib/nav';
 import { Dot, Icon, Modal } from './ui';
 import MapView, { type MapPoint, type MapRoute } from './MapView';
 import LocationField from './LocationField';
 
-export default function Portfolio({ projects }: { projects: Project[] }) {
-  const [view, setView] = useState<'grid' | 'map'>('grid');
+type Tab = 'projects' | 'map' | 'inventory';
+
+export default function Portfolio({ projects, tab }: { projects: Project[]; tab: Tab }) {
+  const view = tab;
+  const inv = useInventory();
+  const installed = useMemo(() => installedSet(projects), [projects]);
   const [creating, setCreating] = useState(false);
   const [active, setActive] = useState<string | null>(null);
 
@@ -31,56 +37,98 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
     const seen = new Set<string>();
     for (const p of projects) {
       if (p.location) points.push({ key: `p:${p.id}`, name: p.name, kind: 'project', ...p.location });
-      const used = new Set(p.materials.flatMap((m) => [m.source_id, m.via_yard_id]));
+      const used = new Set(p.materials.flatMap((m) => [m.source_id, m.via_depot_id]));
       for (const s of p.sources)
         if (used.has(s.source_id) && !seen.has(s.source_id) && (s.lat || s.lng)) {
           seen.add(s.source_id);
-          points.push({ key: s.source_id, name: s.name, kind: s.type === 'yard' ? 'yard' : 'source', lat: s.lat, lng: s.lng, color: sourceColor(s.source_id) });
+          points.push({ key: s.source_id, name: s.name, kind: s.type === 'depot' ? 'depot' : 'source', lat: s.lat, lng: s.lng, color: sourceColor(s.source_id) });
         }
       for (const m of p.materials) {
         const x = metricsFor(m, p);
         if (x.legs.length > 1) routes.push({ key: `${p.id}:${m.material_id}`, group: m.source_id, color: sourceColor(m.source_id), coords: x.legs });
       }
     }
+    // Inventory sources with material still available
+    for (const s of inv.sources) {
+      if (seen.has(s.source_id) || s.type === 'depot' || !(s.lat || s.lng)) continue;
+      const stock = inv.materials.some((m) => m.source_id === s.source_id && materialState(inv, m, installed).left > 0);
+      if (stock) points.push({ key: s.source_id, name: s.name, kind: 'stock', lat: s.lat, lng: s.lng, color: sourceColor(s.source_id) });
+    }
     return { points, routes };
-  }, [projects]);
+  }, [projects, inv, installed]);
 
   const activeInfo = useMemo(() => {
     if (!active) return null;
-    const src = projects.flatMap((p) => p.sources).find((s) => s.source_id === active);
+    const src = inv.source.get(active);
     const uses = projects
-      .map((p) => ({ p, mats: p.materials.filter((m) => m.source_id === active || m.via_yard_id === active) }))
+      .map((p) => ({ p, mats: p.materials.filter((m) => m.source_id === active || m.via_depot_id === active) }))
       .filter((u) => u.mats.length);
-    return src ? { src, uses } : null;
-  }, [active, projects]);
+    const stock = inv.materials
+      .filter((m) => m.source_id === active)
+      .map((m) => ({ m, left: materialState(inv, m, installed).left }))
+      .filter((x) => x.left > 0);
+    return src ? { src, uses, stock } : null;
+  }, [active, projects, inv, installed]);
+
+  const invStats = useMemo(() => {
+    const n = { available: 0, building: 0, reserved: 0 };
+    for (const m of inv.materials) {
+      const st = materialState(inv, m, installed);
+      if (st.tone === 'in_building') n.building++;
+      else if (st.left > 0) n.available++;
+      else n.reserved++;
+    }
+    return { ...n, sources: inv.sources.filter((s) => s.type !== 'depot').length, materials: inv.materials.length };
+  }, [inv, installed]);
 
   return (
     <div className="portfolio">
       <header className="topbar">
         <div className="brand">Reuse Tool</div>
         <div className="seg">
-          <button className={view === 'grid' ? 'on' : ''} onClick={() => setView('grid')}>
+          <button className={view === 'projects' ? 'on' : ''} onClick={() => go('/')}>
             Projects
           </button>
-          <button className={view === 'map' ? 'on' : ''} onClick={() => setView('map')}>
+          <button className={view === 'map' ? 'on' : ''} onClick={() => go('/map')}>
             Map
+          </button>
+          <button className={view === 'inventory' ? 'on' : ''} onClick={() => go('/inventory')}>
+            Inventory
           </button>
         </div>
         <div className="spacer" />
-        <button className="btn primary" onClick={() => setCreating(true)}>
-          <Icon name="plus" /> <span className="lbl">New project</span>
-        </button>
+        {view === 'inventory' ? (
+          <button className="btn primary" onClick={() => go('/inventory/new')}>
+            <Icon name="plus" /> <span className="lbl">Source</span>
+          </button>
+        ) : (
+          <button className="btn primary" onClick={() => setCreating(true)}>
+            <Icon name="plus" /> <span className="lbl">Project</span>
+          </button>
+        )}
       </header>
 
-      <section className="hero-stats">
-        <div><b>{projects.length}</b><span>Projects</span></div>
-        <div><b>{all.materials}</b><span>Reused materials</span></div>
-        <div><b>{all.sources}</b><span>Sources</span></div>
-        <div><b>{fmt.kg(all.net)}</b><span>CO₂e saved</span></div>
-        <div><b>{fmt.money(all.saved)}</b><span>Cost saved</span></div>
-      </section>
+      {view === 'inventory' ? (
+        <section className="hero-stats">
+          <div><b>{invStats.sources}</b><span>Sources</span></div>
+          <div><b>{invStats.materials}</b><span>Materials</span></div>
+          <div><b>{invStats.available}</b><span>Available</span></div>
+          <div><b>{invStats.building}</b><span>In building</span></div>
+          <div><b>{invStats.reserved}</b><span>Reserved</span></div>
+        </section>
+      ) : (
+        <section className="hero-stats">
+          <div><b>{projects.length}</b><span>Projects</span></div>
+          <div><b>{all.materials}</b><span>Reused materials</span></div>
+          <div><b>{all.sources}</b><span>Sources</span></div>
+          <div><b>{fmt.kg(all.net)}</b><span>CO₂e saved</span></div>
+          <div><b>{fmt.money(all.saved)}</b><span>Cost saved</span></div>
+        </section>
+      )}
 
-      {view === 'grid' ? (
+      {view === 'inventory' ? (
+        <InventoryList projects={projects} />
+      ) : view === 'projects' ? (
         <section className="grid">
           {projects.map((p) => (
             <Card key={p.id} p={p} />
@@ -101,10 +149,10 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
           />
           {activeInfo && (
             <div className="float-card">
-              <div className="card-bar" style={{ background: activeInfo.src.type === 'yard' ? '#111' : sourceColor(activeInfo.src.source_id) }} />
+              <div className="card-bar" style={{ background: activeInfo.src.type === 'depot' ? '#111' : sourceColor(activeInfo.src.source_id) }} />
               <div className="row between">
                 <div>
-                  <div className="eyebrow">{activeInfo.src.type === 'yard' ? 'Salvage yard' : 'Source'}</div>
+                  <div className="eyebrow">{activeInfo.src.type === 'depot' ? 'Depot' : 'Source'}</div>
                   <h3>{activeInfo.src.name}</h3>
                   <div className="muted">{activeInfo.src.address}</div>
                 </div>
@@ -119,14 +167,29 @@ export default function Portfolio({ projects }: { projects: Project[] }) {
                   <span className="muted">{mats.map((m) => m.material_id).join(', ')}</span>
                 </button>
               ))}
+              {activeInfo.stock.length > 0 && <div className="eyebrow mt">Available</div>}
+              {activeInfo.stock.map(({ m, left }) => (
+                <button key={m.material_id} className="list-row" onClick={() => go(`/inventory/m/${encodeURIComponent(m.material_id)}`)}>
+                  <Dot color={sourceColor(m.source_id)} size={8} />
+                  <span className="grow">
+                    <b className="mono">{m.material_id}</b> {m.name}
+                  </span>
+                  <span className="muted nowrap">
+                    {fmt.num(left)} {m.unit}
+                  </span>
+                </button>
+              ))}
+              <button className="btn mt" onClick={() => go(`/inventory/s/${encodeURIComponent(activeInfo.src.source_id)}`)}>
+                Open source
+              </button>
             </div>
           )}
         </section>
       )}
 
-      {view === 'grid' && (
+      {view === 'projects' && (
         <footer className="foot">
-          <button className="link" onClick={() => confirm('Restore the demo projects? Your own projects will be removed.') && resetDemos()}>
+          <button className="link" onClick={() => confirm('Restore the demo projects and demo Inventory? Your own projects and records stay.') && resetDemos()}>
             Reset demo
           </button>
         </footer>
