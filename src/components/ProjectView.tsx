@@ -248,11 +248,11 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
         </div>
         <div className="spacer" />
         <button className="btn" onClick={() => setImporting(true)}>
-          <Icon name="upload" size={16} /> <span className="lbl">Import</span>
+          <Icon name="download" size={16} /> <span className="lbl">Import</span>
         </button>
         <div className="menu-wrap">
           <button className="btn" onClick={() => setExportMenu(!exportMenu)} disabled={!project.materials.length}>
-            <Icon name="download" size={16} /> <span className="lbl">Export</span>
+            <Icon name="upload" size={16} /> <span className="lbl">Export</span>
           </button>
           {exportMenu && (
             <div className="menu right" onMouseLeave={() => setExportMenu(false)}>
@@ -279,7 +279,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
       {empty ? (
         <div className="empty-state">
           <button className="drop big" onClick={() => setImporting(true)}>
-            <Icon name="upload" size={32} />
+            <Icon name="download" size={32} />
             <b>Import model + data</b>
             <span className="muted">.ifc · .csv · Google Sheet</span>
           </button>
@@ -292,7 +292,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
               <div className="pane-empty">
                 {loadErr || (
                   <button className="btn" onClick={() => setImporting(true)}>
-                    <Icon name="upload" size={16} /> Add model
+                    <Icon name="download" size={16} /> Add model
                   </button>
                 )}
               </div>

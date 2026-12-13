@@ -90,8 +90,8 @@ export default function MapView({ points, routes, curved, active, activePoints, 
     const m = new maplibregl.Map({
       container: el.current!,
       style: STYLE,
-      center: [-122.6, 45.5],
-      zoom: 5,
+      center: points[0] ? [points[0].lng, points[0].lat] : [-71.06, 42.36],
+      zoom: 6,
       attributionControl: { compact: true },
       dragRotate: false,
       pitchWithRotate: false,
@@ -187,10 +187,10 @@ export default function MapView({ points, routes, curved, active, activePoints, 
   const focusKey = focus?.map((p) => `${p.lat},${p.lng}`).join('|') ?? '';
   const lastFit = useRef('');
   useEffect(() => {
-    const viewChanged = !lastFit.current.startsWith(`${fitKey}#`);
-    lastFit.current = `${fitKey}#${focusKey}`;
     // wait a frame so a newly shown pane has its final size
     const r = requestAnimationFrame(() => {
+      const viewChanged = !lastFit.current.startsWith(`${fitKey}#`);
+      lastFit.current = `${fitKey}#${focusKey}`;
       if (focus?.length) fitTo(focus, viewChanged ? 0 : 700);
       else if (viewChanged) fitTo(points, 0);
     });

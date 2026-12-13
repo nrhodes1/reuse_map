@@ -175,7 +175,7 @@ export default function InfoPanel({ project, material: m, element, siblings, onS
         <div className="qr">
           <img src={qr} alt="QR code" />
           <a className="btn" href={qr} download={`${m.material_id}-qr.png`}>
-            <Icon name="download" size={16} /> PNG
+            <Icon name="upload" size={16} /> PNG
           </a>
         </div>
       )}

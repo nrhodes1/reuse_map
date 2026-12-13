@@ -15,9 +15,12 @@ let loaded = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
+/** Bump when the bundled demo data changes, so stored copies are refreshed. */
+const DEMO_VERSION = 2;
+
 const DEMOS = [
-  { id: 'demo-fern-hill', name: 'Fern Hill Hall', slug: 'fern-hill-hall', location: { lat: 45.5562, lng: -122.6403, label: 'Portland, OR' } },
-  { id: 'demo-ash-street', name: 'Ash Street Studio', slug: 'ash-street-studio', location: { lat: 45.5225, lng: -122.665, label: 'Portland, OR' } },
+  { id: 'demo-fern-hill', name: 'Fern Hill Hall', slug: 'fern-hill-hall', location: { lat: 42.3097, lng: -71.1151, label: 'Jamaica Plain, Boston, MA' } },
+  { id: 'demo-ash-street', name: 'Ash Street Studio', slug: 'ash-street-studio', location: { lat: 42.377, lng: -71.1225, label: 'Cambridge, MA' } },
 ];
 
 const base = import.meta.env.BASE_URL;
@@ -50,6 +53,13 @@ export async function init() {
   if (!stored) {
     stored = await seedDemos();
     await set('projects', stored);
+    await set('demoVersion', DEMO_VERSION);
+  } else if ((await get('demoVersion')) !== DEMO_VERSION) {
+    // replace bundled demos in place; the user's own projects are untouched
+    const fresh = new Map((await seedDemos()).map((p) => [p.id, p]));
+    stored = stored.map((p) => fresh.get(p.id) ?? p);
+    await set('projects', stored);
+    await set('demoVersion', DEMO_VERSION);
   }
   projects = stored;
   assignColors();
@@ -129,6 +139,7 @@ export async function loadIfc(p: Project): Promise<ArrayBuffer | null> {
 export async function resetDemos() {
   await del('projects');
   await del('colors');
+  await del('demoVersion');
   loaded = false;
   colorIdx = {};
   await init();
