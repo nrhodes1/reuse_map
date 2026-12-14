@@ -33,8 +33,8 @@ export default function Sidebar({ tab, rail }: { tab: Tab | null; rail: boolean 
   return (
     <nav className={`sidebar${rail ? ' rail' : ''}`}>
       <button className="side-brand" onClick={() => go('/')} aria-label="Reuse Tool" data-tip="Reuse Tool">
+        <span className="side-logo"><Logo size={26} /></span>
         <span className="full">Reuse Tool</span>
-        <span className="mini"><Logo size={26} /></span>
       </button>
       <div className="side-nav">
         {NAV.map(([key, label, icon, path]) => (
