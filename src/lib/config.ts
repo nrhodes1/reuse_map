@@ -101,3 +101,13 @@ export const SOURCE_FIELDS = [
   'source_id', 'uid', 'name', 'type', 'address', 'lat', 'lng', 'year_built', 'removal_date', 'photos', 'notes',
   'created_at', 'updated_at',
 ];
+
+/** Project phases, in order. */
+export const PHASES: [string, string][] = [
+  ['PD', 'Pre-design'],
+  ['SD', 'Schematic design'],
+  ['DD', 'Design development'],
+  ['CD', 'Construction documents'],
+  ['CA', 'Construction'],
+  ['Done', 'Complete'],
+];

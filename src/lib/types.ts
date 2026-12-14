@@ -68,8 +68,17 @@ export interface ProjectRecord {
   thumb?: string;
   /** Inventory IDs found in the model at its last load. */
   tagged?: string[];
+  /** Design phase: PD, SD, DD, CD, CA or Done. */
+  phase?: string;
+  /** People on the project (free text until accounts arrive). */
+  team?: TeamMember[];
   /** Cached counts from the last model load, for the portfolio. */
   modelStats?: { elements: number; reusedElements: number; volumeShare: number };
+}
+
+export interface TeamMember {
+  name: string;
+  role?: string;
 }
 
 /** A project with its share of the Inventory resolved. */

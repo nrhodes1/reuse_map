@@ -13,6 +13,7 @@ import MapView, { type MapPoint, type MapRoute } from './MapView';
 import InfoPanel from './InfoPanel';
 import StatsPanel from './StatsPanel';
 import DataView from './DataView';
+import ProjectDetails from './ProjectDetails';
 import ImportDialog from './ImportDialog';
 import { Dot, Icon, toast } from './ui';
 
@@ -248,8 +249,8 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
         <button className="icon-btn" onClick={() => go('/')} aria-label="Projects">
           <Icon name="back" />
         </button>
-        <div className="title">{project.name}</div>
-        <div className="seg">
+        <ProjectDetails project={project} />
+        <div className="seg view-seg">
           {(['3d', 'split', 'map', 'data'] as View[]).map((v) => (
             <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>
               {{ '3d': '3D', split: 'Split', map: 'Map', data: 'Data' }[v]}
@@ -279,12 +280,12 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
             </div>
           )}
         </div>
+        {progress != null && (
+          <div className="progress">
+            <span style={{ width: `${Math.max(progress, 0.03) * 100}%` }} />
+          </div>
+        )}
       </header>
-      {progress != null && (
-        <div className="progress">
-          <span style={{ width: `${Math.max(progress, 0.03) * 100}%` }} />
-        </div>
-      )}
 
       {empty ? (
         <div className="empty-state">
