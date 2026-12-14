@@ -10,11 +10,13 @@ interface Props {
   selected: string | null;
   inModel: Set<string> | null;
   onSelect: (id: string) => void;
+  selectedSource: string | null;
+  onSelectSource: (id: string) => void;
 }
 
 const HIDE = new Set(['material_id', 'name', 'source_id', 'uid', 'photos', 'demo', 'created_at', 'updated_at', 'status']);
 
-export default function DataView({ project, selected, inModel, onSelect }: Props) {
+export default function DataView({ project, selected, inModel, onSelect, selectedSource, onSelectSource }: Props) {
   const cols = useMemo(() => {
     const keys: string[] = [];
     for (const m of project.materials) for (const k of Object.keys(m.raw)) if (!HIDE.has(k) && !keys.includes(k)) keys.push(k);
@@ -95,7 +97,7 @@ export default function DataView({ project, selected, inModel, onSelect }: Props
           </thead>
           <tbody>
             {project.sources.map((s) => (
-              <tr key={s.source_id}>
+              <tr key={s.source_id} className={selectedSource === s.source_id ? 'sel' : ''} onClick={() => onSelectSource(s.source_id)}>
                 {scols.map((c, i) => (
                   <td key={c} className="nowrap">
                     {i === 0 && <Dot color={s.type === 'depot' ? '#111' : sourceColor(s.source_id)} />} {c === 'name' ? <b>{s.name}</b> : s.raw[c]}
