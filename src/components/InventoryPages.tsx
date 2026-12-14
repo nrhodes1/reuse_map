@@ -67,7 +67,7 @@ export function SourcePage({ code, projects }: { code: string; projects: Project
 
   return (
     <div className="inv-page">
-      <PageBar back="/inventory" title={s.name}>
+      <PageBar back="/sources" title={s.name}>
         {mats.length > 0 && (
           <button className="btn" onClick={() => printLabels(mats, inv)}>
             <Icon name="qr" size={16} /> <span className="lbl">Labels</span>

@@ -5,11 +5,12 @@ import { go } from '../lib/nav';
 import ConnectDialog from './ConnectDialog';
 import { Icon, Logo } from './ui';
 
-export type Tab = 'projects' | 'inventory' | 'map';
+export type Tab = 'projects' | 'inventory' | 'sources' | 'map';
 
 const NAV: [Tab, string, string, string][] = [
   ['projects', 'Projects', 'grid', '/'],
   ['inventory', 'Inventory', 'box', '/inventory'],
+  ['sources', 'Sources', 'building', '/sources'],
   ['map', 'Map', 'map', '/map'],
 ];
 

@@ -4,6 +4,7 @@ import type { Project } from '../lib/types';
 import { createProject, deleteProject, resetDemos, sourceColor } from '../lib/store';
 import { materialState, useInventory } from '../lib/inventory/store';
 import InventoryList, { installedSet } from './InventoryList';
+import SourcesGrid from './SourcesGrid';
 import { PickSource } from './InventoryBits';
 import { fmt, metricsFor, totals } from '../lib/data';
 import { go } from '../lib/nav';
@@ -79,7 +80,15 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
       else if (st.left > 0) n.available++;
       else n.reserved++;
     }
-    return { ...n, sources: inv.sources.filter((s) => s.type !== 'depot').length, materials: inv.materials.length };
+    const stocked = new Set(inv.materials.filter((m) => materialState(inv, m, installed).left > 0).map((m) => m.source_id));
+    return {
+      ...n,
+      sources: inv.sources.filter((s) => s.type !== 'depot').length,
+      depots: inv.sources.filter((s) => s.type === 'depot').length,
+      withStock: stocked.size,
+      contacts: inv.contacts.length,
+      materials: inv.materials.length,
+    };
   }, [inv, installed]);
 
   return (
@@ -93,14 +102,23 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
           <button className={view === 'inventory' ? 'on' : ''} onClick={() => go('/inventory')}>
             Inventory
           </button>
+          <button className={view === 'sources' ? 'on' : ''} onClick={() => go('/sources')}>
+            Sources
+          </button>
         </div>
         <div className="spacer" />
         {/* top right is kept for the profile button */}
       </header>
 
-      {view === 'inventory' ? (
+      {view === 'sources' ? (
         <section className="hero-stats">
-          <div><b>{invStats.sources}</b><span>Sources</span></div>
+          <div><b>{invStats.sources}</b><span>Buildings</span></div>
+          <div><b>{invStats.depots}</b><span>Depots</span></div>
+          <div><b>{invStats.withStock}</b><span>With stock</span></div>
+          <div><b>{invStats.contacts}</b><span>Contacts</span></div>
+        </section>
+      ) : view === 'inventory' ? (
+        <section className="hero-stats">
           <div><b>{invStats.materials}</b><span>Materials</span></div>
           <div><b>{invStats.available}</b><span>Available</span></div>
           <div><b>{invStats.building}</b><span>In building</span></div>
@@ -118,14 +136,13 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
 
       <div className="page-actions">
         {view === 'inventory' ? (
-          <>
-            <button className="btn primary" onClick={() => go('/inventory/new')}>
-              <Icon name="plus" /> Source
-            </button>
-            <button className="btn primary" onClick={() => setPicking(true)} disabled={!inv.sources.some((s) => s.type !== 'depot')}>
-              <Icon name="plus" /> Material
-            </button>
-          </>
+          <button className="btn primary" onClick={() => setPicking(true)} disabled={!inv.sources.some((s) => s.type !== 'depot')}>
+            <Icon name="plus" /> Material
+          </button>
+        ) : view === 'sources' ? (
+          <button className="btn primary" onClick={() => go('/inventory/new')}>
+            <Icon name="plus" /> Source
+          </button>
         ) : view === 'projects' ? (
           <button className="btn primary" onClick={() => setCreating(true)}>
             <Icon name="plus" /> Project
@@ -135,6 +152,8 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
 
       {view === 'inventory' ? (
         <InventoryList projects={projects} />
+      ) : view === 'sources' ? (
+        <SourcesGrid projects={projects} />
       ) : view === 'projects' ? (
         <section className="grid">
           {projects.map((p) => (
