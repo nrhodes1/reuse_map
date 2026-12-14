@@ -5,7 +5,8 @@ import { DEPOT_COLOR, sourceColor } from '../lib/colors';
 import { materialState, removeDemo, useInventory, type Tone } from '../lib/inventory/store';
 import { go } from '../lib/nav';
 import { Dot, Icon } from './ui';
-import { MaterialRow, SyncPill } from './InventoryBits';
+import { MaterialRow, PickSource, SyncPill } from './InventoryBits';
+import Toolbar, { Filter } from './Toolbar';
 import ConnectDialog from './ConnectDialog';
 
 const TONES: [Tone | '', string][] = [
@@ -27,6 +28,7 @@ export default function InventoryList({ projects }: { projects: Project[] }) {
   const [div, setDiv] = useState('');
   const [tone, setTone] = useState<Tone | ''>('');
   const [connectUrl, setConnectUrl] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
   const installed = useMemo(() => installedSet(projects), [projects]);
 
   // setup links: #/inventory?connect=<web app URL>
@@ -65,32 +67,19 @@ export default function InventoryList({ projects }: { projects: Project[] }) {
   const hasDemo = inv.rows.sources.some((r) => r.demo);
 
   return (
+    <>
+    <Toolbar
+      add="Material"
+      onAdd={() => setPicking(true)}
+      addDisabled={!inv.sources.some((s) => s.type !== 'depot')}
+      q={q}
+      setQ={setQ}
+      end={<span className="side-hide"><SyncPill /></span>}
+    >
+      <Filter value={div} onChange={setDiv} label="Division" options={[['', 'All divisions'], ...divisions.map((d): [string, string] => [d, `${d} ${MASTERFORMAT[d] ?? ''}`])]} />
+      <Filter value={tone} onChange={setTone} label="Status" options={TONES} />
+    </Toolbar>
     <section className="inventory">
-      <div className="inv-tools">
-        <input className="input search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" type="search" />
-        <div className="sync-slot mobile-only">
-          <SyncPill />
-        </div>
-        <select className="input" value={div} onChange={(e) => setDiv(e.target.value)} aria-label="Division">
-          <option value="">All divisions</option>
-          {divisions.map((d) => (
-            <option key={d} value={d}>
-              {d} {MASTERFORMAT[d] ?? ''}
-            </option>
-          ))}
-        </select>
-        <select className="input" value={tone} onChange={(e) => setTone(e.target.value as Tone)} aria-label="Status">
-          {TONES.map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
-        <div className="spacer" />
-        <div className="desktop-only side-hide">
-          <SyncPill />
-        </div>
-      </div>
 
       {!inv.sources.length ? (
         <div className="inv-empty">
@@ -133,6 +122,8 @@ export default function InventoryList({ projects }: { projects: Project[] }) {
         )}
       </footer>
       {connectUrl && <ConnectDialog initialUrl={connectUrl} onClose={() => setConnectUrl(null)} />}
+      {picking && <PickSource onClose={() => setPicking(false)} />}
     </section>
+    </>
   );
 }

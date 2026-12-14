@@ -432,6 +432,17 @@ details.more[open] summary { margin-bottom: 12px; }
 .steps { margin: 0 0 14px; padding-left: 20px; display: grid; gap: 10px; line-height: 1.5; }
 .pin-stock { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--c); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); }
 
+/* ---- list page toolbar: Add, search, filters ------------------------------- */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 28px 28px 0; }
+.toolbar .input { height: 36px; width: auto; border-radius: 99px; padding: 0 14px; background-color: #fff; }
+.toolbar .search { width: 240px; }
+.toolbar .filters { display: flex; gap: 8px; min-width: 0; }
+.toolbar select.input { max-width: 220px; text-overflow: ellipsis; }
+.toolbar select.input.set { border-color: var(--ink); }
+.toolbar-end { margin-left: auto; }
+.toolbar + .grid { padding-top: 20px; }
+.toolbar + .inventory, .toolbar + .sources { padding-top: 20px; }
+
 /* ---- sources grid ---------------------------------------------------------- */
 .sources { padding: 12px 28px 28px; flex: 1; }
 .sources .inv-tools { margin-bottom: 14px; }
@@ -547,6 +558,15 @@ details.more[open] summary { margin-bottom: 12px; }
   .tools { top: 8px; right: 8px; }
   .import { grid-template-columns: 1fr; }
   .inventory { padding: 10px 12px 0; }
+  .toolbar { display: grid; grid-template-columns: auto 1fr; padding: 16px 12px 0; }
+  .toolbar .search { width: 100%; }
+  .toolbar .btn { height: 40px; padding: 0 16px; }
+  .toolbar .input { height: 40px; }
+  .toolbar .filters { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .toolbar select.input { width: 100%; max-width: none; min-width: 0; }
+  .toolbar-end { grid-column: 1 / -1; margin: 0; }
+  .toolbar + .grid { padding: 14px 12px 16px; }
+  .toolbar + .inventory, .toolbar + .sources { padding-top: 14px; }
   .sources { padding: 10px 12px 28px; }
   .src-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
   .src-card.new { min-height: 160px; }
