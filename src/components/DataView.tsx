@@ -23,7 +23,7 @@ export default function DataView({ project, selected, inModel, onSelect }: Props
   const scols = useMemo(() => {
     const keys: string[] = [];
     for (const s of project.sources) for (const k of Object.keys(s.raw)) if (!HIDE.has(k) && k !== 'source_id' && !keys.includes(k)) keys.push(k);
-    keys.unshift('source_id');
+    keys.unshift('source_id', 'name');
     return [...new Set(keys)];
   }, [project.sources]);
   const srcName = (id?: string) => project.sources.find((s) => s.source_id === id)?.name ?? id ?? '';
@@ -89,7 +89,7 @@ export default function DataView({ project, selected, inModel, onSelect }: Props
           <thead>
             <tr>
               {scols.map((c) => (
-                <th key={c}>{humanize(c)}</th>
+                <th key={c}>{c === 'source_id' ? 'Code' : c === 'name' ? 'Source' : humanize(c)}</th>
               ))}
             </tr>
           </thead>
@@ -98,7 +98,7 @@ export default function DataView({ project, selected, inModel, onSelect }: Props
               <tr key={s.source_id}>
                 {scols.map((c, i) => (
                   <td key={c} className="nowrap">
-                    {i === 0 && <Dot color={s.type === 'depot' ? '#111' : sourceColor(s.source_id)} />} {s.raw[c]}
+                    {i === 0 && <Dot color={s.type === 'depot' ? '#111' : sourceColor(s.source_id)} />} {c === 'name' ? <b>{s.name}</b> : s.raw[c]}
                   </td>
                 ))}
               </tr>
