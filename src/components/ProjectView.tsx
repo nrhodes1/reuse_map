@@ -12,6 +12,7 @@ import Viewer3D from './Viewer3D';
 import MapView, { type MapPoint, type MapRoute } from './MapView';
 import InfoPanel from './InfoPanel';
 import StatsPanel from './StatsPanel';
+import SourceInfo from './SourceInfo';
 import DataView from './DataView';
 import ProjectDetails from './ProjectDetails';
 import ImportDialog from './ImportDialog';
@@ -26,6 +27,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
   const [view, setView] = useState<View>(initialMaterial ? 'split' : '3d');
   const [sel, setSel] = useState<string | null>(initialMaterial);
   const [selEl, setSelEl] = useState<number | null>(null);
+  const [selSrc, setSelSrc] = useState<string | null>(null);
   const [ghost, setGhost] = useState(true);
   const [cut, setCut] = useState<number | null>(null);
   const [storey, setStorey] = useState<string | null>(null);
@@ -34,6 +36,10 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
   const [div, setDiv] = useState<string | null>(null);
   const [stats, setStats] = useState(false); // phones only: summary sheet
   const [dockOpen, setDockOpen] = useState(() => localStorage.getItem('dock') !== 'closed');
+  const openDock = () => {
+    localStorage.setItem('dock', 'open');
+    setDockOpen(true);
+  };
   const toggleDock = () => {
     localStorage.setItem('dock', dockOpen ? 'closed' : 'open');
     setDockOpen(!dockOpen);
@@ -154,6 +160,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
     (id: string | null, opts: { frame?: boolean } = {}) => {
       setSel(id);
       setSelEl(null);
+      setSelSrc(null);
       if (id && opts.frame !== false && match) viewer.current?.fit(match.byMaterial.get(id), true);
     },
     [match],
@@ -161,6 +168,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
 
   const onPick = useCallback(
     (id: number | null) => {
+      setSelSrc(null);
       if (id == null) {
         setSel(null);
         setSelEl(null);
@@ -178,6 +186,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
       if (e.key === 'Escape' && !importing) {
         setSel(null);
         setSelEl(null);
+        setSelSrc(null);
       }
     };
     window.addEventListener('keydown', k);
@@ -465,11 +474,25 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
 
           {view === 'data' && (
             <section className="pane pane-data">
-              <DataView project={project} selected={sel} inModel={match ? new Set(match.byMaterial.keys()) : null} onSelect={(id) => select(id, { frame: false })} />
+              <DataView
+                project={project}
+                selected={sel}
+                inModel={match ? new Set(match.byMaterial.keys()) : null}
+                onSelect={(id) => {
+                  select(id, { frame: false });
+                  openDock();
+                }}
+                selectedSource={selSrc}
+                onSelectSource={(id) => {
+                  select(null);
+                  setSelSrc(id);
+                  openDock();
+                }}
+              />
             </section>
           )}
 
-          <aside className={`dock${dockOpen ? '' : ' closed'}${selMaterial || selElement ? ' has-sel' : ''}${stats ? ' summary-open' : ''}`}>
+          <aside className={`dock${dockOpen ? '' : ' closed'}${selMaterial || selElement || selSrc ? ' has-sel' : ''}${stats ? ' summary-open' : ''}`}>
             <button className="dock-handle" onClick={toggleDock} aria-label={dockOpen ? 'Collapse panel' : 'Expand panel'} data-tip={dockOpen ? 'Collapse panel' : 'Expand panel'}>
               <Icon name="chevron" size={14} />
               {!dockOpen && selMaterial && <Dot color={sourceColor(selMaterial.source_id)} size={8} />}
@@ -492,6 +515,8 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
               onShowMap={showMap}
               onPassport={passport}
             />
+          ) : selSrc ? (
+            <SourceInfo project={project} id={selSrc} onSelect={(id) => select(id, { frame: false })} onClose={() => setSelSrc(null)} />
           ) : (
             <StatsPanel project={project} volumeShare={volume} reusedElements={match?.byElement.size ?? 0} onClose={() => setStats(false)} />
           )}
