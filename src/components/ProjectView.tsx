@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Project } from '../lib/types';
 import { loadIfc as parseIfc, matchModel, type LoadedModel } from '../lib/ifc';
 import type { StyleSpec, Viewer } from '../lib/viewer';
-import { loadIfc, sourceColor, updateProject } from '../lib/store';
+import { loadIfc, saveIfc, sourceColor, updateProject } from '../lib/store';
 import { fmt, metricsFor, totals } from '../lib/data';
 import { division } from '../lib/config';
 import { printPassport, printSummary } from '../lib/print';
 import { go } from '../lib/nav';
-import { useInventory } from '../lib/inventory/store';
+import { downloadModel, latestModel, useInventory } from '../lib/inventory/store';
 import Viewer3D from './Viewer3D';
 import MapView, { type MapPoint, type MapRoute } from './MapView';
 import InfoPanel from './InfoPanel';
@@ -19,6 +19,9 @@ import ImportDialog from './ImportDialog';
 import { Dot, Icon, toast } from './ui';
 
 type View = '3d' | 'split' | 'map' | 'data';
+
+/** Revit models being downloaded, so a re-render doesn't fetch twice. */
+const fetching = new Set<string>();
 
 export default function ProjectView({ project, initialMaterial }: { project: Project; initialMaterial: string | null }) {
   const [model, setModel] = useState<LoadedModel | null>(null);
@@ -51,7 +54,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
   const onReady = useCallback((v: Viewer | null) => (viewer.current = v), []);
 
   // ---- load model ----------------------------------------------------------
-  const modelKey = `${project.ifcName}|${project.ifcUrl}|${project.hasIfc}`;
+  const modelKey = `${project.ifcName}|${project.ifcUrl}|${project.hasIfc}|${project.ifcAt}`;
   useEffect(() => {
     let dead = false;
     setModel(null);
@@ -81,6 +84,31 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
   // ---- match model to database ------------------------------------------------
   // tags in the model are matched against the whole Inventory, not only what's reserved
   const inv = useInventory();
+
+  // ---- Revit link: take the newest model the add-in sent, unless a manual import is newer
+  const latest = latestModel(inv, project.id);
+  useEffect(() => {
+    if (!latest || project.revit?.model_id === latest.model_id) return;
+    if ((project.ifcAt ?? 0) > Date.parse(latest.uploaded_at)) return;
+    if (fetching.has(latest.model_id)) return;
+    fetching.add(latest.model_id);
+    toast(`Getting v${latest.version} from Revit…`);
+    downloadModel(latest)
+      .then((buf) =>
+        saveIfc(project.id, `${latest.file_name || project.name}.ifc`, buf, {
+          model_id: latest.model_id,
+          version: latest.version,
+          uploaded_at: latest.uploaded_at,
+          uploaded_by: latest.uploaded_by,
+          revit_file: latest.revit_file,
+        }),
+      )
+      .then(() => toast(`Model updated from Revit · v${latest.version}`))
+      .catch((e) => toast(`Couldn’t get the Revit model: ${e instanceof Error ? e.message : e}`, true))
+      .finally(() => fetching.delete(latest.model_id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [latest?.model_id]);
+
   const idKey = inv.materials.map((m) => m.material_id).join('|');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const allIds = useMemo(() => idKey.split('|').filter(Boolean), [idKey]);

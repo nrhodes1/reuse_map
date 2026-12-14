@@ -13,18 +13,22 @@ export interface InventoryBackend {
   push(ops: Op[]): Promise<void>;
   /** Store a photo and return a public URL for it. */
   uploadPhoto(blob: Blob, name: string): Promise<string>;
+  /** A model the Revit add-in sent (see the models table): the IFC bytes. */
+  downloadModel(fileId: string): Promise<ArrayBuffer>;
 }
 
-export type Table = 'sources' | 'contacts' | 'materials' | 'allocations';
-export const TABLES: Table[] = ['sources', 'contacts', 'materials', 'allocations'];
+export type Table = 'sources' | 'contacts' | 'materials' | 'allocations' | 'models';
+/** models is written only by the Revit add-in; the app reads it. */
+export const TABLES: Table[] = ['sources', 'contacts', 'materials', 'allocations', 'models'];
 export const KEY: Record<Table, string> = {
   sources: 'source_id',
   contacts: 'contact_id',
   materials: 'material_id',
   allocations: 'allocation_id',
+  models: 'model_id',
 };
 export type Rows = Record<Table, Row[]>;
-export const emptyRows = (): Rows => ({ sources: [], contacts: [], materials: [], allocations: [] });
+export const emptyRows = (): Rows => ({ sources: [], contacts: [], materials: [], allocations: [], models: [] });
 
 export interface Op {
   op: 'upsert' | 'delete';

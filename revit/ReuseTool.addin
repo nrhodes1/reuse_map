@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Reuse Tool</Name>
+    <Assembly>ReuseTool\ReuseTool.dll</Assembly>
+    <FullClassName>ReuseTool.App</FullClassName>
+    <ClientId>5b0f6a52-7c1e-4d0b-9a2f-3e8f1c6d2a41</ClientId>
+    <VendorId>ReuseTool</VendorId>
+    <VendorDescription>Reuse Tool: link reused materials to their source</VendorDescription>
+  </AddIn>
+</RevitAddIns>

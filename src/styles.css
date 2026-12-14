@@ -683,3 +683,12 @@ details.more[open] summary { margin-bottom: 12px; }
   .btn { padding: 0 9px; }
   .title { max-width: 18vw; }
 }
+
+/* Revit link in project details */
+.pd-revit { grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); padding-top: 12px; }
+.pd-code { display: flex; gap: 6px; align-items: center; }
+.pd-code code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; padding: 6px 8px; background: var(--soft, #f4f4f2); border-radius: 6px; }
+.pd-model { display: flex; align-items: center; gap: 6px; font-size: 12px; flex-wrap: wrap; }
+.pd-model .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.pd-model .dot.on { background: #2F5BFF; }
+.pd-model .muted { color: var(--muted); }

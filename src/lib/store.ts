@@ -113,9 +113,10 @@ export async function deleteProject(id: string) {
   await persist();
 }
 
-export async function saveIfc(id: string, name: string, buf: ArrayBuffer) {
+/** Store a project's model. `revit` says it came from the Revit add-in; a manual import clears it. */
+export async function saveIfc(id: string, name: string, buf: ArrayBuffer, revit?: ProjectRecord['revit']) {
   await set(`ifc:${id}`, buf);
-  await updateProject(id, { ifcName: name, ifcUrl: undefined, hasIfc: true, modelStats: undefined, tagged: undefined });
+  await updateProject(id, { ifcName: name, ifcUrl: undefined, hasIfc: true, modelStats: undefined, tagged: undefined, ifcAt: Date.now(), revit });
 }
 
 export async function loadIfc(p: ProjectRecord): Promise<ArrayBuffer | null> {

@@ -1,6 +1,6 @@
 import { del, get, set } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
-import type { Allocation, Contact, Material, Row, Source } from '../types';
+import type { Allocation, Contact, Material, ModelVersion, Row, Source } from '../types';
 import { normalizeRow, parseCsv, splitPhotos, toAllocation, toContact, toMaterial, toSource } from '../data';
 import { ensureColors } from '../colors';
 import { INVENTORY_URL } from '../config';
@@ -33,6 +33,7 @@ export interface Inventory extends State {
   contacts: Contact[];
   materials: Material[];
   allocations: Allocation[];
+  models: ModelVersion[];
   source: Map<string, Source>;
   material: Map<string, Material>;
   pending: number;
@@ -57,6 +58,7 @@ function derive(s: State): Inventory {
     contacts: s.rows.contacts.map(toContact),
     materials,
     allocations: s.rows.allocations.map(toAllocation).filter((a) => a.material_id && a.quantity > 0),
+    models: s.rows.models.map(toModel).filter((m) => m.project_id && m.file_id),
     source: new Map(sources.map((x) => [x.source_id, x])),
     material: new Map(materials.map((x) => [x.material_id, x])),
     pending: s.outbox.length,
@@ -91,7 +93,7 @@ export async function initInventory(legacy: Rows) {
   const url = localStorage.getItem('inventoryUrl') || INVENTORY_URL || null;
   state = {
     ...state,
-    rows: (await get<Rows>('inv:rows')) ?? emptyRows(),
+    rows: { ...emptyRows(), ...(await get<Rows>('inv:rows')) },
     outbox: (await get<Op[]>('inv:outbox')) ?? [],
     url,
     status: url ? 'synced' : 'local',
@@ -238,6 +240,32 @@ export function dropProjectAllocations(projectId: string) {
 // ---- connection -------------------------------------------------------------------------
 
 const backend = (): InventoryBackend | null => (state.url ? sheetsBackend(state.url) : null);
+
+/** The newest model the Revit add-in sent for a project. */
+export function latestModel(inv: Inventory, projectId: string): ModelVersion | null {
+  return inv.models.filter((m) => m.project_id === projectId).sort((a, b) => b.version - a.version)[0] ?? null;
+}
+
+export async function downloadModel(m: ModelVersion): Promise<ArrayBuffer> {
+  const be = backend();
+  if (!be) throw new Error('Inventory isn’t connected to a Sheet');
+  return be.downloadModel(m.file_id);
+}
+
+function toModel(r: Row): ModelVersion {
+  return {
+    model_id: r.model_id ?? '',
+    project_id: r.project_id ?? '',
+    version: Number(r.version) || 0,
+    file_id: r.file_id ?? '',
+    file_name: r.file_name ?? '',
+    size: Number(r.size) || 0,
+    tagged: Number(r.tagged) || 0,
+    uploaded_at: r.uploaded_at ?? '',
+    uploaded_by: r.uploaded_by ?? '',
+    revit_file: r.revit_file ?? '',
+  };
+}
 
 /** Check a URL answers, then use it. Pending local changes are sent to it. */
 export async function connect(url: string) {

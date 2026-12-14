@@ -68,6 +68,23 @@ create table allocations (
   updated_at    timestamptz default now()
 );
 
+-- Model versions sent from Revit (the add-in's Send). The file itself goes in a
+-- storage bucket named "models" as <model_id>.ifc.gz; file_id is its path.
+create table models (
+  model_id      text primary key,
+  project_id    text not null,
+  project_name  text,
+  version       integer not null,
+  file_id       text not null,
+  file_name     text,
+  size          bigint,
+  tagged        integer,
+  uploaded_at   timestamptz default now(),
+  uploaded_by   text,
+  revit_file    text,
+  unique (project_id, version)
+);
+
 -- Later, with sign-in: a profiles table with a role (viewer / collector / editor)
 -- and row-level security policies per role. For now everything is open,
 -- matching "anyone with the link".

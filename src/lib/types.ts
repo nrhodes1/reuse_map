@@ -50,6 +50,20 @@ export interface Allocation {
   raw: Row;
 }
 
+/** A model the Revit add-in sent for a project. */
+export interface ModelVersion {
+  model_id: string;
+  project_id: string;
+  version: number;
+  file_id: string;
+  file_name: string;
+  size: number;
+  tagged: number;
+  uploaded_at: string;
+  uploaded_by: string;
+  revit_file: string;
+}
+
 export interface LatLng {
   lat: number;
   lng: number;
@@ -72,6 +86,10 @@ export interface ProjectRecord {
   phase?: string;
   /** People on the project (free text until accounts arrive). */
   team?: TeamMember[];
+  /** When the current model was set (import or Revit), ms since epoch. */
+  ifcAt?: number;
+  /** Set when the current model came from the Revit add-in. */
+  revit?: { model_id: string; version: number; uploaded_at: string; uploaded_by?: string; revit_file?: string };
   /** Cached counts from the last model load, for the portfolio. */
   modelStats?: { elements: number; reusedElements: number; volumeShare: number };
 }
