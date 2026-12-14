@@ -72,25 +72,6 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
     return src ? { src, uses, stock } : null;
   }, [active, projects, inv, installed]);
 
-  const invStats = useMemo(() => {
-    const n = { available: 0, building: 0, reserved: 0 };
-    for (const m of inv.materials) {
-      const st = materialState(inv, m, installed);
-      if (st.tone === 'in_building') n.building++;
-      else if (st.left > 0) n.available++;
-      else n.reserved++;
-    }
-    const stocked = new Set(inv.materials.filter((m) => materialState(inv, m, installed).left > 0).map((m) => m.source_id));
-    return {
-      ...n,
-      sources: inv.sources.filter((s) => s.type !== 'depot').length,
-      depots: inv.sources.filter((s) => s.type === 'depot').length,
-      withStock: stocked.size,
-      contacts: inv.contacts.length,
-      materials: inv.materials.length,
-    };
-  }, [inv, installed]);
-
   return (
     <div className="portfolio">
       <header className="topbar side-hide">
@@ -110,21 +91,7 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
         {/* top right is kept for the profile button */}
       </header>
 
-      {view === 'sources' ? (
-        <section className="hero-stats">
-          <div><b>{invStats.sources}</b><span>Buildings</span></div>
-          <div><b>{invStats.depots}</b><span>Depots</span></div>
-          <div><b>{invStats.withStock}</b><span>With stock</span></div>
-          <div><b>{invStats.contacts}</b><span>Contacts</span></div>
-        </section>
-      ) : view === 'inventory' ? (
-        <section className="hero-stats">
-          <div><b>{invStats.materials}</b><span>Materials</span></div>
-          <div><b>{invStats.available}</b><span>Available</span></div>
-          <div><b>{invStats.building}</b><span>In building</span></div>
-          <div><b>{invStats.reserved}</b><span>Reserved</span></div>
-        </section>
-      ) : (
+      {view === 'projects' || view === 'map' ? (
         <section className="hero-stats">
           <div><b>{projects.length}</b><span>Projects</span></div>
           <div><b>{all.materials}</b><span>Reused materials</span></div>
@@ -132,9 +99,9 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
           <div><b>{fmt.kg(all.net)}</b><span>CO₂e saved</span></div>
           <div><b>{fmt.money(all.saved)}</b><span>Cost saved</span></div>
         </section>
-      )}
+      ) : null}
 
-      <div className="page-actions">
+      <div className={`page-actions${view === 'projects' ? '' : ' first'}`}>
         {view === 'inventory' ? (
           <button className="btn primary" onClick={() => setPicking(true)} disabled={!inv.sources.some((s) => s.type !== 'depot')}>
             <Icon name="plus" /> Material
