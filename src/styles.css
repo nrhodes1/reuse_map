@@ -172,6 +172,7 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .legend-toggle { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 8px; color: var(--muted); }
 .legend-toggle:hover { background: var(--soft); color: var(--ink); }
 .legend-toggle svg { margin-left: 4px; }
+.legend-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; color: var(--ink); margin-right: 6px; }
 .legend.closed { background: #fff; border: 1px solid var(--line); }
 .legend select { border: 1px solid var(--line); border-radius: 8px; height: 30px; padding: 0 8px; margin-bottom: 4px; background: #fff; font-size: 13px; }
 .legend-row { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap; }
