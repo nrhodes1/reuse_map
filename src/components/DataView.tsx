@@ -3,6 +3,7 @@ import type { Project } from '../lib/types';
 import { fmt, humanize, metricsFor } from '../lib/data';
 import { sourceColor } from '../lib/store';
 import { Dot } from './ui';
+import { projectStatus } from '../lib/resolve';
 
 interface Props {
   project: Project;
@@ -39,6 +40,7 @@ export default function DataView({ project, selected, inModel, onSelect }: Props
               <th>ID</th>
               <th>Material</th>
               <th>Source</th>
+              <th>Status</th>
               <th className="n">km</th>
               <th className="n">CO₂e transport</th>
               <th className="n">CO₂e avoided</th>
@@ -51,15 +53,20 @@ export default function DataView({ project, selected, inModel, onSelect }: Props
           <tbody>
             {project.materials.map((m) => {
               const x = metricsFor(m, project);
-              const missing = inModel && !inModel.has(m.material_id);
+              const st = projectStatus(project, m, inModel);
               return (
                 <tr key={m.material_id} className={selected === m.material_id ? 'sel' : ''} onClick={() => onSelect(m.material_id)}>
                   <td className="nowrap">
                     <Dot color={sourceColor(m.source_id)} /> <b>{m.material_id}</b>
-                    {missing && <span className="tag" title="Not found in model">not in model</span>}
                   </td>
                   <td className="nowrap">{m.name}</td>
                   <td className="nowrap">{srcName(m.source_id)}</td>
+                  <td className="nowrap">
+                    <span className={`pill tone-${st.tone}`}>
+                      <i />
+                      {st.label}
+                    </span>
+                  </td>
                   <td className="n">{Math.round(x.distanceKm)}</td>
                   <td className="n">{fmt.kg(x.transportKg)}</td>
                   <td className="n">{fmt.kg(x.avoidedKg)}</td>
