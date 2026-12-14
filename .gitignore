@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Revit add-in build output
+revit/bin
+revit/obj

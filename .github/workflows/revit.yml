@@ -1,0 +1,30 @@
+name: Revit add-in
+
+on:
+  push:
+    branches: [main]
+    paths: ['revit/**', '.github/workflows/revit.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        revit: ['2024', '2025', '2026']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet build revit/ReuseTool.csproj -c Release -p:RevitVersion=${{ matrix.revit }}
+      - name: Arrange for the Addins folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out/ReuseTool | Out-Null
+          Copy-Item revit/bin/Release/${{ matrix.revit }}/ReuseTool.dll out/ReuseTool/
+          Copy-Item revit/bin/Release/${{ matrix.revit }}/ReuseTool.addin out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReuseTool-Revit${{ matrix.revit }}
+          path: out/

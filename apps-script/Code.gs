@@ -7,8 +7,9 @@
  *    Execute as: Me · Who has access: Anyone ▸ Deploy ▸ Authorize.
  * 3. Copy the Web app URL into Reuse Tool ▸ Inventory ▸ Connect.
  *
- * Tabs (Sources, Contacts, Materials, Allocations) are created on first use.
+ * Tabs (Sources, Contacts, Materials, Allocations, Models) are created on first use.
  * Photos are saved to a Drive folder named "Reuse Tool photos", viewable by link.
+ * Models sent from the Revit add-in are saved (gzipped IFC) to "Reuse Tool models".
  * Anyone with the web app URL can read and edit the Inventory.
  */
 
@@ -17,11 +18,15 @@ var TABLES = {
   contacts: ['Contacts', 'contact_id', ['contact_id', 'source_id', 'name', 'role', 'organization', 'phone', 'email']],
   materials: ['Materials', 'material_id', ['material_id', 'name', 'source_id', 'status', 'masterformat', 'quantity', 'unit', 'condition', 'dimensions', 'mass_kg', 'via_depot_id', 'transport_mode', 'cost_per_unit', 'new_cost_per_unit', 'new_carbon_per_unit', 'collected_date', 'collected_by', 'notes', 'photos']],
   allocations: ['Allocations', 'allocation_id', ['allocation_id', 'material_id', 'project_id', 'project_name', 'quantity']],
+  models: ['Models', 'model_id', ['model_id', 'project_id', 'project_name', 'version', 'file_id', 'file_name', 'size', 'tagged', 'uploaded_at', 'uploaded_by', 'revit_file']],
 };
 var PHOTO_FOLDER = 'Reuse Tool photos';
+var MODEL_FOLDER = 'Reuse Tool models';
 
-function doGet() {
+function doGet(e) {
   try {
+    var p = (e && e.parameter) || {};
+    if (p.model) return json(readModel(p.model));
     var out = { reuseTool: 1 };
     Object.keys(TABLES).forEach(function (t) {
       out[t] = readTable(t);
@@ -38,6 +43,7 @@ function doPost(e) {
   try {
     var body = JSON.parse(e.postData.contents);
     if (body.photo) return json(savePhoto(body.photo));
+    if (body.model) return json(saveModel(body.model));
     (body.ops || []).forEach(applyOp);
     return json({ ok: true });
   } catch (err) {
@@ -133,6 +139,41 @@ function savePhoto(p) {
     // some Workspace domains don't allow link sharing; the photo is still saved
   }
   return { url: 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1600' };
+}
+
+/** A model sent from Revit: gzipped IFC, base64. Gets the next version number for its project. */
+function saveModel(m) {
+  if (!m.project_id || !m.data) throw new Error('Model needs project_id and data');
+  var versions = readTable('models')
+    .filter(function (r) { return r.project_id === String(m.project_id); })
+    .map(function (r) { return Number(r.version) || 0; });
+  var version = (versions.length ? Math.max.apply(null, versions) : 0) + 1;
+  var it = DriveApp.getFoldersByName(MODEL_FOLDER);
+  var folder = it.hasNext() ? it.next() : DriveApp.createFolder(MODEL_FOLDER);
+  var bytes = Utilities.base64Decode(m.data);
+  var name = (m.file_name || 'model') + ' v' + version + '.ifc.gz';
+  var file = folder.createFile(Utilities.newBlob(bytes, 'application/gzip', name));
+  var row = {
+    model_id: Utilities.getUuid(),
+    project_id: String(m.project_id),
+    project_name: m.project_name || '',
+    version: String(version),
+    file_id: file.getId(),
+    file_name: m.file_name || '',
+    size: String(bytes.length),
+    tagged: m.tagged != null ? String(m.tagged) : '',
+    uploaded_at: new Date().toISOString(),
+    uploaded_by: m.uploaded_by || '',
+    revit_file: m.revit_file || '',
+  };
+  applyOp({ op: 'upsert', table: 'models', key: row.model_id, row: row });
+  return { ok: true, model_id: row.model_id, version: version };
+}
+
+/** The app downloads models through here (Drive files can't be fetched cross-origin). */
+function readModel(fileId) {
+  var file = DriveApp.getFileById(fileId);
+  return { name: file.getName(), gz: true, data: Utilities.base64Encode(file.getBlob().getBytes()) };
 }
 
 function json(o) {

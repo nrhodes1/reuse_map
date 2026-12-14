@@ -46,13 +46,31 @@ The Inventory starts on each device on its own. To share it:
 3. In the app, **Inventory ▸ This device only ▸** paste the web app URL.
 4. **Copy setup link** and send it to the team: opening it connects their device.
 
-Tabs **Sources, Contacts, Materials, Allocations** are created automatically, and photos go to a Drive folder named *Reuse Tool photos*. You can edit the Sheet directly too; changes show up in the app on the next sync (every minute, and when the app is opened). To connect everyone automatically, put the URL in `INVENTORY_URL` in `src/lib/config.ts`.
+Tabs **Sources, Contacts, Materials, Allocations, Models** are created automatically, and photos and Revit models go to Drive folders named *Reuse Tool photos* and *Reuse Tool models*. **After updating `Code.gs`, deploy a new version** (Deploy ▸ Manage deployments ▸ edit ▸ New version) so the URL stays the same. You can edit the Sheet directly too; changes show up in the app on the next sync (every minute, and when the app is opened). To connect everyone automatically, put the URL in `INVENTORY_URL` in `src/lib/config.ts`.
 
 Anyone with the web app URL can read and edit. Sign-in and roles come with the Supabase backend: `src/lib/inventory/backend.ts` is the interface to implement, and `supabase/schema.sql` has the tables.
 
 ---
 
 ## Revit setup
+
+There are two ways to get a model into a project:
+
+- **Revit link (add-in)**: tag elements and send the model from Revit. Each send is a new version, and the app picks it up when the project is opened.
+- **Import**: export an IFC yourself and drop it on the project (**Import** in the project's top bar). This always works, with or without the add-in.
+
+### Revit link
+
+1. Build and install the add-in. See [`revit/README.md`](revit/README.md). It works with Revit 2024–2026.
+2. The Inventory must be connected to a Google Sheet (above), with the current `Code.gs` deployed: models are stored in the Sheet's Drive.
+3. In the app, open the project, click its name, and under **Revit link** click **Copy**.
+4. In Revit, **Reuse Tool ▸ Link**, then paste the code. The link is saved in the .rvt, so save the model.
+5. **Tag**: select elements and pick the material they're made from. The list comes from the Inventory, with this project's reservations first. This sets a `Reuse ID` instance parameter, which is created if the model doesn't have one.
+6. **Send**: this exports what the active 3D view shows (or the default {3D} view) to IFC and uploads it.
+
+The project's details then show *From Revit · v3 · date · who*. Importing a file by hand replaces the model until the next send. Sends are limited to about 35 MB compressed (Apps Script's limit). Older versions stay in the Sheet's **Models** tab and the *Reuse Tool models* Drive folder.
+
+The steps below also apply when you export by hand.
 
 ### 1. Tag materials with a reuse ID
 
@@ -67,7 +85,7 @@ Material names always survive IFC export, so this is the most reliable link. The
 The app also reads, in this order of preference:
 
 - a `ReuseID` property on the material (IFC4 material property sets), and
-- a `ReuseID` property on the element, as a fallback.
+- a `ReuseID` property on the element, as a fallback. The add-in's `Reuse ID` parameter is this one.
 
 ### 2. Split layered assemblies into Parts
 

@@ -41,7 +41,23 @@ export function sheetsBackend(url: string): InventoryBackend {
       const j = await call({ photo: { name, mime: blob.type || 'image/jpeg', data } });
       return String(j.url);
     },
+    async downloadModel(fileId) {
+      let r: Response;
+      try {
+        r = await fetch(`${url}?model=${encodeURIComponent(fileId)}`);
+      } catch {
+        throw new Error('Could not reach the Sheet');
+      }
+      const j = await r.json();
+      if (j.error) throw new Error(String(j.error));
+      const bytes = Uint8Array.from(atob(String(j.data)), (c) => c.charCodeAt(0));
+      return j.gz ? gunzip(bytes) : bytes.buffer;
+    },
   };
+}
+
+function gunzip(bytes: Uint8Array): Promise<ArrayBuffer> {
+  return new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
 function toBase64(blob: Blob): Promise<string> {
