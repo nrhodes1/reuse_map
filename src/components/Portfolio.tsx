@@ -6,6 +6,7 @@ import { materialState, useInventory } from '../lib/inventory/store';
 import InventoryList, { installedSet } from './InventoryList';
 import SourcesGrid from './SourcesGrid';
 import Toolbar, { Filter } from './Toolbar';
+import { PHASES } from '../lib/config';
 import { fmt, metricsFor, totals } from '../lib/data';
 import { go } from '../lib/nav';
 import { Dot, Icon, Modal } from './ui';
@@ -197,7 +198,10 @@ function Card({ p }: { p: Project }) {
       </div>
       <div className="card-body">
         <div className="row between">
-          <h3>{p.name}</h3>
+          <div className="row gap card-title">
+            <h3>{p.name}</h3>
+            {p.phase && <span className="pd-phase" title={PHASES.find(([k]) => k === p.phase)?.[1]}>{p.phase}</span>}
+          </div>
           <button
             className="icon-btn sm"
             onClick={(e) => {
