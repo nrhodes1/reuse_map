@@ -7,41 +7,51 @@ import { usePhoto } from '../lib/inventory/photos';
 import { go } from '../lib/nav';
 import { Dot, Icon } from './ui';
 import { installedSet } from './InventoryList';
+import Toolbar, { Filter } from './Toolbar';
 
 /** The Sources tab: every building and depot, as photo cards. */
 export default function SourcesGrid({ projects }: { projects: Project[] }) {
   const inv = useInventory();
   const installed = useMemo(() => installedSet(projects), [projects]);
   const [q, setQ] = useState('');
+  const [type, setType] = useState<'' | 'building' | 'depot'>('');
+  const [stock, setStock] = useState<'' | 'yes' | 'no'>('');
 
   const cards = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return inv.sources
       .filter((s) => !needle || `${s.name} ${s.source_id} ${s.address ?? ''}`.toLowerCase().includes(needle))
+      .filter((s) => !type || (type === 'depot' ? s.type === 'depot' : s.type !== 'depot'))
       .map((s) => {
         const mats = inv.materials.filter((m) => m.source_id === s.source_id || m.via_depot_id === s.source_id);
         const available = mats.filter((m) => materialState(inv, m, installed).left > 0).length;
         return { s, count: mats.length, available };
       })
+      .filter((c) => !stock || (stock === 'yes' ? c.available > 0 : c.available === 0))
       .sort((a, b) => Number(a.s.type === 'depot') - Number(b.s.type === 'depot'));
-  }, [inv, q, installed]);
+  }, [inv, q, type, stock, installed]);
 
+  const filtered = !!(q.trim() || type || stock);
   return (
+    <>
+    <Toolbar add="Source" onAdd={() => go('/inventory/new')} q={q} setQ={setQ}>
+      <Filter value={type} onChange={setType} label="Type" options={[['', 'All types'], ['building', 'Buildings'], ['depot', 'Depots']]} />
+      <Filter value={stock} onChange={setStock} label="Stock" options={[['', 'Any stock'], ['yes', 'Has available'], ['no', 'Nothing available']]} />
+    </Toolbar>
     <section className="sources">
-      {inv.sources.length > 8 && (
-        <div className="inv-tools">
-          <input className="input search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" type="search" />
-        </div>
-      )}
       <div className="src-grid">
         {cards.map((c) => (
           <SourceCard key={c.s.source_id} {...c} />
         ))}
-        <button className="src-card new" onClick={() => go('/inventory/new')} aria-label="New source">
-          <Icon name="plus" size={28} />
-        </button>
+        {!filtered && (
+          <button className="src-card new" onClick={() => go('/inventory/new')} aria-label="New source">
+            <Icon name="plus" size={28} />
+          </button>
+        )}
       </div>
+      {filtered && !cards.length && <div className="empty">Nothing matches</div>}
     </section>
+    </>
   );
 }
 

@@ -5,7 +5,7 @@ import { createProject, deleteProject, resetDemos, sourceColor } from '../lib/st
 import { materialState, useInventory } from '../lib/inventory/store';
 import InventoryList, { installedSet } from './InventoryList';
 import SourcesGrid from './SourcesGrid';
-import { PickSource } from './InventoryBits';
+import Toolbar, { Filter } from './Toolbar';
 import { fmt, metricsFor, totals } from '../lib/data';
 import { go } from '../lib/nav';
 import { Dot, Icon, Modal } from './ui';
@@ -17,7 +17,6 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
   const inv = useInventory();
   const installed = useMemo(() => installedSet(projects), [projects]);
   const [creating, setCreating] = useState(false);
-  const [picking, setPicking] = useState(false);
   const [active, setActive] = useState<string | null>(null);
 
   const { points, routes } = useMemo(() => {
@@ -78,35 +77,12 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
         {/* top right is kept for the profile button */}
       </header>
 
-      <div className="page-actions first">
-        {view === 'inventory' ? (
-          <button className="btn primary" onClick={() => setPicking(true)} disabled={!inv.sources.some((s) => s.type !== 'depot')}>
-            <Icon name="plus" /> Material
-          </button>
-        ) : view === 'sources' ? (
-          <button className="btn primary" onClick={() => go('/inventory/new')}>
-            <Icon name="plus" /> Source
-          </button>
-        ) : view === 'projects' ? (
-          <button className="btn primary" onClick={() => setCreating(true)}>
-            <Icon name="plus" /> Project
-          </button>
-        ) : null}
-      </div>
-
       {view === 'inventory' ? (
         <InventoryList projects={projects} />
       ) : view === 'sources' ? (
         <SourcesGrid projects={projects} />
       ) : view === 'projects' ? (
-        <section className="grid">
-          {projects.map((p) => (
-            <Card key={p.id} p={p} />
-          ))}
-          <button className="card new" onClick={() => setCreating(true)}>
-            <Icon name="plus" size={28} />
-          </button>
-        </section>
+        <ProjectsGrid projects={projects} onNew={() => setCreating(true)} />
       ) : (
         <section className="portfolio-map">
           <MapView
@@ -166,8 +142,46 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
       )}
 
       {creating && <NewProject onClose={() => setCreating(false)} />}
-      {picking && <PickSource onClose={() => setPicking(false)} />}
     </div>
+  );
+}
+
+function ProjectsGrid({ projects, onNew }: { projects: Project[]; onNew: () => void }) {
+  const inv = useInventory();
+  const [q, setQ] = useState('');
+  const [src, setSrc] = useState('');
+  const [model, setModel] = useState<'' | 'yes' | 'no'>('');
+  const used = useMemo(() => {
+    const ids = new Set(projects.flatMap((p) => p.materials.map((m) => m.source_id)));
+    return inv.sources.filter((s) => ids.has(s.source_id));
+  }, [projects, inv.sources]);
+  const needle = q.trim().toLowerCase();
+  const list = projects.filter((p) => {
+    if (needle && !`${p.name} ${p.location?.label ?? ''} ${p.ifcName ?? ''}`.toLowerCase().includes(needle)) return false;
+    if (src && !p.materials.some((m) => m.source_id === src)) return false;
+    const has = !!(p.ifcUrl || p.hasIfc);
+    if (model && (model === 'yes') !== has) return false;
+    return true;
+  });
+  const filtered = !!(needle || src || model);
+  return (
+    <>
+      <Toolbar add="Project" onAdd={onNew} q={q} setQ={setQ}>
+        <Filter value={src} onChange={setSrc} label="Source" options={[['', 'Any source'], ...used.map((s): [string, string] => [s.source_id, s.name])]} />
+        <Filter value={model} onChange={setModel} label="Model" options={[['', 'Any model'], ['yes', 'With model'], ['no', 'No model yet']]} />
+      </Toolbar>
+      <section className="grid">
+        {list.map((p) => (
+          <Card key={p.id} p={p} />
+        ))}
+        {!filtered && (
+          <button className="card new" onClick={onNew}>
+            <Icon name="plus" size={28} />
+          </button>
+        )}
+      </section>
+      {filtered && !list.length && <div className="empty">Nothing matches</div>}
+    </>
   );
 }
 
