@@ -315,15 +315,16 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
             )}
 
             <div className="tools">
-              <button className="tool" title="Fit" onClick={() => viewer.current?.fit(undefined, true)}>
+              <button className="tool" aria-label="Fit to view" data-tip="Fit to view" onClick={() => viewer.current?.fit(undefined, true)}>
                 <Icon name="fit" />
               </button>
-              <button className={`tool ${ghost ? 'on' : ''}`} title="Ghost other elements" onClick={() => setGhost(!ghost)}>
+              <button className={`tool ${ghost ? 'on' : ''}`} aria-label="Ghost other elements" data-tip="Ghost other elements" onClick={() => setGhost(!ghost)}>
                 <Icon name="ghost" />
               </button>
               <button
                 className={`tool ${cut != null ? 'on' : ''}`}
-                title="Section cut"
+                aria-label="Section cut"
+                data-tip="Section cut"
                 onClick={() => {
                   if (tool === 'cut') {
                     setTool(null);
@@ -336,10 +337,10 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
               >
                 <Icon name="cut" />
               </button>
-              <button className={`tool ${storey ? 'on' : ''}`} title="Levels" onClick={() => setTool(tool === 'levels' ? null : 'levels')}>
+              <button className={`tool ${storey ? 'on' : ''}`} aria-label="Levels" data-tip="Levels" onClick={() => setTool(tool === 'levels' ? null : 'levels')}>
                 <Icon name="levels" />
               </button>
-              <button className={`tool mobile-only ${stats ? 'on' : ''}`} title="Summary" onClick={() => setStats(!stats)}>
+              <button className={`tool mobile-only ${stats ? 'on' : ''}`} aria-label="Summary" data-tip="Summary" onClick={() => setStats(!stats)}>
                 <Icon name="stats" />
               </button>
               {tool === 'cut' && cut != null && (
@@ -468,7 +469,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
           )}
 
           <aside className={`dock${dockOpen ? '' : ' closed'}${selMaterial || selElement ? ' has-sel' : ''}${stats ? ' summary-open' : ''}`}>
-            <button className="dock-handle" onClick={toggleDock} aria-label={dockOpen ? 'Collapse panel' : 'Expand panel'} title={dockOpen ? 'Collapse' : 'Expand'}>
+            <button className="dock-handle" onClick={toggleDock} aria-label={dockOpen ? 'Collapse panel' : 'Expand panel'} data-tip={dockOpen ? 'Collapse panel' : 'Expand panel'}>
               <Icon name="chevron" size={14} />
               {!dockOpen && selMaterial && <Dot color={sourceColor(selMaterial.source_id)} size={8} />}
             </button>
