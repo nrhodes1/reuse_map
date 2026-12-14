@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { Tab } from './Sidebar';
 import type { Project } from '../lib/types';
 import { createProject, deleteProject, resetDemos, sourceColor } from '../lib/store';
 import { materialState, useInventory } from '../lib/inventory/store';
@@ -9,8 +10,6 @@ import { go } from '../lib/nav';
 import { Dot, Icon, Modal } from './ui';
 import MapView, { type MapPoint, type MapRoute } from './MapView';
 import LocationField from './LocationField';
-
-type Tab = 'projects' | 'map' | 'inventory';
 
 export default function Portfolio({ projects, tab }: { projects: Project[]; tab: Tab }) {
   const view = tab;
@@ -85,7 +84,7 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
 
   return (
     <div className="portfolio">
-      <header className="topbar">
+      <header className="topbar side-hide">
         <div className="brand">Reuse Tool</div>
         <div className="seg">
           <button className={view === 'projects' ? 'on' : ''} onClick={() => go('/')}>
@@ -196,7 +195,7 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
       )}
 
       {view === 'projects' && (
-        <footer className="foot">
+        <footer className="foot side-hide-full">
           <button className="link" onClick={() => confirm('Restore the demo projects and demo Inventory? Your own projects and records stay.') && resetDemos()}>
             Reset demo
           </button>
