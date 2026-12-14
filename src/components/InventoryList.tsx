@@ -87,7 +87,7 @@ export default function InventoryList({ projects }: { projects: Project[] }) {
           ))}
         </select>
         <div className="spacer" />
-        <div className="desktop-only">
+        <div className="desktop-only side-hide">
           <SyncPill />
         </div>
       </div>

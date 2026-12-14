@@ -8,6 +8,7 @@ import SourceForm from './components/SourceForm';
 import MaterialForm from './components/MaterialForm';
 const ProjectView = lazy(() => import('./components/ProjectView'));
 import { Toaster } from './components/ui';
+import Sidebar from './components/Sidebar';
 
 function useHash() {
   const [hash, setHash] = useState(window.location.hash);
@@ -56,10 +57,13 @@ export default function App() {
   }
 
   const tab = parts[0] === 'map' ? 'map' : parts[0] === 'inventory' ? 'inventory' : 'projects';
+  // The 3D model wants the room: the sidebar shrinks to icons there.
+  const inModel = parts[0] === 'p' && !!page;
   return (
-    <>
-      {page ?? <Portfolio projects={projects} tab={tab} />}
+    <div className={`shell${inModel ? ' shell-rail' : ''}`}>
+      <Sidebar tab={tab} rail={inModel} />
+      <div className="main">{page ?? <Portfolio projects={projects} tab={tab} />}</div>
       <Toaster />
-    </>
+    </div>
   );
 }

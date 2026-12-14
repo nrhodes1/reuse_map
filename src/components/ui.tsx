@@ -68,6 +68,8 @@ const paths: Record<string, ReactNode> = {
   ),
   edit: <path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4" />,
   chevron: <path d="M9 5l7 7-7 7" />,
+  grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
+  map: <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />,
   box: (
     <>
       <path d="M4 7l8-4 8 4v10l-8 4-8-4z" />
