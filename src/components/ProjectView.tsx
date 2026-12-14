@@ -32,7 +32,12 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
   const [tool, setTool] = useState<'cut' | 'levels' | null>(null);
   const [hiddenSrc, setHiddenSrc] = useState<Set<string>>(new Set());
   const [div, setDiv] = useState<string | null>(null);
-  const [stats, setStats] = useState(false);
+  const [stats, setStats] = useState(false); // phones only: summary sheet
+  const [dockOpen, setDockOpen] = useState(() => localStorage.getItem('dock') !== 'closed');
+  const toggleDock = () => {
+    localStorage.setItem('dock', dockOpen ? 'closed' : 'open');
+    setDockOpen(!dockOpen);
+  };
   const [importing, setImporting] = useState(false);
   const [exportMenu, setExportMenu] = useState(false);
   const [legendOpen, setLegendOpen] = useState(() => !window.matchMedia('(max-width: 760px)').matches);
@@ -334,7 +339,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
               <button className={`tool ${storey ? 'on' : ''}`} title="Levels" onClick={() => setTool(tool === 'levels' ? null : 'levels')}>
                 <Icon name="levels" />
               </button>
-              <button className={`tool ${stats ? 'on' : ''}`} title="Summary" onClick={() => setStats(!stats)}>
+              <button className={`tool mobile-only ${stats ? 'on' : ''}`} title="Summary" onClick={() => setStats(!stats)}>
                 <Icon name="stats" />
               </button>
               {tool === 'cut' && cut != null && (
@@ -363,8 +368,6 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
                 </div>
               )}
             </div>
-
-            {stats && <StatsPanel project={project} volumeShare={volume} reusedElements={match?.byElement.size ?? 0} onClose={() => setStats(false)} />}
 
             <div className={`legend ${legendOpen ? '' : 'closed'}`}>
               <button className="legend-toggle" onClick={() => setLegendOpen(!legendOpen)} aria-label="Sources">
@@ -446,7 +449,6 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
                 activePoints={activePoints}
                 fitKey={`${project.id}-${view}-${points.length}`}
                 focus={selMaterial ? metricsFor(selMaterial, project).legs : null}
-                padRight={selMaterial || selElement ? 360 : 0}
                 onPoint={(p) => {
                   if (p.kind === 'project') return;
                   const ms = project.materials.filter((m) => m.source_id === p.key || m.via_depot_id === p.key);
@@ -465,7 +467,13 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
             </section>
           )}
 
-          {(selMaterial || selElement) && (
+          <aside className={`dock${dockOpen ? '' : ' closed'}${selMaterial || selElement ? ' has-sel' : ''}${stats ? ' summary-open' : ''}`}>
+            <button className="dock-handle" onClick={toggleDock} aria-label={dockOpen ? 'Collapse panel' : 'Expand panel'} title={dockOpen ? 'Collapse' : 'Expand'}>
+              <Icon name="chevron" size={14} />
+              {!dockOpen && selMaterial && <Dot color={sourceColor(selMaterial.source_id)} size={8} />}
+            </button>
+            <div className="dock-body">
+          {selMaterial || selElement ? (
             <InfoPanel
               project={project}
               material={selMaterial}
@@ -482,7 +490,11 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
               onShowMap={showMap}
               onPassport={passport}
             />
+          ) : (
+            <StatsPanel project={project} volumeShare={volume} reusedElements={match?.byElement.size ?? 0} onClose={() => setStats(false)} />
           )}
+            </div>
+          </aside>
         </main>
       )}
 
