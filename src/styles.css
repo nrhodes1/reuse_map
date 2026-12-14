@@ -456,6 +456,13 @@ details.more[open] summary { margin-bottom: 12px; }
 .src-stats b { color: var(--ink); }
 .src-stats .pill { height: 22px; }
 
+/* rail tooltips: shown instantly on hover, only when the sidebar is icons */
+.sidebar [data-tip]::after {
+  position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); pointer-events: none;
+  background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 500; line-height: 1; padding: 7px 10px;
+  border-radius: 8px; white-space: nowrap; z-index: 70;
+}
+
 /* ---- sidebar (desktop) ----------------------------------------------------- */
 .shell, .main { height: 100%; }
 .sidebar { display: none; }
@@ -495,6 +502,8 @@ details.more[open] summary { margin-bottom: 12px; }
   /* icon rail: narrower laptops, and always beside the 3D model */
   .sidebar.rail { padding: 18px 10px 16px; align-items: center; }
   .sidebar.rail .full { display: none; }
+  .sidebar.rail [data-tip], .sidebar.rail .side-item { position: relative; }
+  .sidebar.rail [data-tip]:hover::after { content: attr(data-tip); }
   .sidebar.rail .mini { display: grid; color: #2F5BFF; }
   .sidebar.rail .side-brand { padding: 2px 0 20px; }
   .sidebar.rail .side-item { width: 44px; height: 44px; padding: 0; justify-content: center; }
@@ -505,6 +514,8 @@ details.more[open] summary { margin-bottom: 12px; }
   .shell { --w: 68px; }
   .sidebar { padding: 18px 10px 16px; align-items: center; }
   .sidebar .full { display: none; }
+  .sidebar [data-tip], .sidebar .side-item { position: relative; }
+  .sidebar [data-tip]:hover::after { content: attr(data-tip); }
   .sidebar .mini { display: grid; color: #2F5BFF; }
   .side-brand { padding: 2px 0 20px; }
   .side-item { width: 44px; height: 44px; padding: 0; justify-content: center; }
