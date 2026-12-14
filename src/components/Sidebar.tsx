@@ -32,13 +32,13 @@ export default function Sidebar({ tab, rail }: { tab: Tab | null; rail: boolean 
               : 'Synced';
   return (
     <nav className={`sidebar${rail ? ' rail' : ''}`}>
-      <button className="side-brand" onClick={() => go('/')} title="Reuse Tool">
+      <button className="side-brand" onClick={() => go('/')} aria-label="Reuse Tool" data-tip="Reuse Tool">
         <span className="full">Reuse Tool</span>
         <span className="mini"><Logo size={26} /></span>
       </button>
       <div className="side-nav">
         {NAV.map(([key, label, icon, path]) => (
-          <button key={key} className={`side-item${tab === key ? ' on' : ''}`} onClick={() => go(path)} title={label}>
+          <button key={key} className={`side-item${tab === key ? ' on' : ''}`} onClick={() => go(path)} aria-label={label} data-tip={label}>
             <Icon name={icon} size={19} />
             <span className="full">{label}</span>
           </button>
@@ -46,7 +46,7 @@ export default function Sidebar({ tab, rail }: { tab: Tab | null; rail: boolean 
       </div>
       <div className="spacer" />
       <div className="side-foot">
-        <button className={`side-item side-sync sync-${inv.status}`} onClick={() => setConnect(true)} title={inv.error ?? `Inventory: ${sync}`}>
+        <button className={`side-item side-sync sync-${inv.status}`} onClick={() => setConnect(true)} title={inv.error} aria-label={`Inventory: ${sync}`} data-tip={`Inventory: ${sync}`}>
           <span className="side-ico"><i /></span>
           <span className="full">
             <span className="eyebrow">Inventory</span>
