@@ -445,6 +445,23 @@ details.more[open] summary { margin-bottom: 12px; }
 .toolbar + .grid { padding-top: 20px; }
 .toolbar + .inventory, .toolbar + .sources { padding-top: 20px; }
 
+/* ---- right dock (project view): summary, or the selected material ---------- */
+.dock { position: relative; flex: none; width: 360px; border-left: 1px solid var(--line); background: #fff; z-index: 8; transition: width 0.18s ease; }
+.dock.closed { width: 0; border-left-color: transparent; }
+.dock-body { height: 100%; overflow: auto; }
+.dock.closed .dock-body { visibility: hidden; }
+.stage .dock .info, .stage .dock .stats-panel {
+  position: static; width: auto; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding: 20px 20px 28px; overflow: visible;
+}
+.dock .stats-panel .info-head .icon-btn { display: none; }
+.dock-handle {
+  position: absolute; top: 50%; left: -19px; transform: translateY(-50%); width: 19px; height: 52px; display: grid; place-items: center; gap: 4px;
+  align-content: center; background: #fff; border: 1px solid var(--line); border-right: 0; border-radius: 10px 0 0 10px; color: var(--muted); z-index: 9;
+}
+.dock-handle:hover { color: var(--ink); }
+.dock.closed .dock-handle { left: -20px; border-right: 1px solid var(--line); }
+.dock.closed .dock-handle svg { transform: rotate(180deg); }
+
 /* ---- project details (name button + panel) ------------------------------- */
 .pd-wrap { position: relative; min-width: 0; }
 .pd-btn { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 10px; margin-left: -10px; border-radius: 10px; }
@@ -594,6 +611,16 @@ details.more[open] summary { margin-bottom: 12px; }
     left: 0; right: 0 !important; top: auto; bottom: 0; width: auto; max-height: 48%; border-radius: 18px 18px 0 0; z-index: 40;
   }
   .stats-panel { left: 8px; right: 8px; width: auto; top: 8px; max-height: 70%; }
+  .dock {
+    position: absolute; left: 0; right: 0; bottom: 0; width: auto !important; max-height: 55%; display: none; flex-direction: column;
+    border: 0; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.1); z-index: 40;
+  }
+  .dock.has-sel, .dock.summary-open { display: flex; }
+  .dock-body { flex: 1; min-height: 0; height: auto; visibility: visible !important; }
+  .dock-handle { display: none; }
+  .tool.mobile-only { display: grid; }
+  .dock .stats-panel .info-head .icon-btn { display: grid; }
+  .stage .dock .info, .stage .dock .stats-panel { padding: 16px 16px 24px; }
   .legend { left: 8px; bottom: 8px; font-size: 12px; max-height: 45%; }
   .tools { top: 8px; right: 8px; }
   .import { grid-template-columns: 1fr; }
