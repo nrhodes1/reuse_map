@@ -19,6 +19,8 @@ export interface MapRoute {
   coords: LatLng[];
   /** selection key this route belongs to (material ID, source ID...) */
   group: string;
+  /** other keys that also light this route up (e.g. its source and depot) */
+  tags?: string[];
 }
 
 interface Props {
@@ -64,11 +66,13 @@ export function arc(a: LatLng, b: LatLng, n = 48): [number, number][] {
   return out;
 }
 
+const hit = (r: MapRoute, active?: string | null) => active != null && (active === r.group || !!r.tags?.includes(active));
+
 function routesGeoJSON(routes: MapRoute[], active?: string | null) {
   const features = routes.flatMap((r) =>
     r.coords.slice(1).map((c, i) => ({
       type: 'Feature' as const,
-      properties: { color: r.color, group: r.group, on: active == null || active === r.group ? 1 : 0, sel: active === r.group ? 1 : 0 },
+      properties: { color: r.color, group: r.group, on: active == null || hit(r, active) ? 1 : 0, sel: hit(r, active) ? 1 : 0 },
       geometry: { type: 'LineString' as const, coordinates: arc(r.coords[i], c) },
     })),
   );

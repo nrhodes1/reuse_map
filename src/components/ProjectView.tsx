@@ -219,15 +219,16 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
     for (const m of project.materials) {
       if (!visibleMat(m.material_id)) continue;
       const x = metricsFor(m, project);
-      if (x.legs.length > 1) routes.push({ key: m.material_id, group: m.material_id, color: sourceColor(m.source_id), coords: x.legs });
+      if (x.legs.length > 1) routes.push({ key: m.material_id, group: m.material_id, tags: [m.source_id, m.via_depot_id ?? ''].filter(Boolean), color: sourceColor(m.source_id), coords: x.legs });
     }
     return { points, routes };
   }, [project, visibleMat]);
 
   const activePoints = useMemo(() => {
+    if (selSrc) return [selSrc];
     const m = sel ? matById.get(sel) : null;
     return m ? [m.source_id, m.via_depot_id ?? ''] : null;
-  }, [sel, matById]);
+  }, [sel, selSrc, matById]);
 
   const t = useMemo(() => totals(project), [project]);
   const sourcesUsed = useMemo(() => {
@@ -464,16 +465,14 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
               <MapView
                 points={points}
                 routes={routes}
-                active={sel}
+                active={sel ?? selSrc}
                 activePoints={activePoints}
                 fitKey={`${project.id}-${view}-${points.length}`}
                 focus={selMaterial ? metricsFor(selMaterial, project).legs : null}
                 onPoint={(p) => {
                   if (p.kind === 'project') return;
-                  const ms = project.materials.filter((m) => m.source_id === p.key || m.via_depot_id === p.key);
-                  if (!ms.length) return;
-                  const i = ms.findIndex((m) => m.material_id === sel);
-                  select(ms[(i + 1) % ms.length].material_id);
+                  select(null);
+                  setSelSrc(p.key);
                 }}
                 onRoute={(g) => select(g)}
               />
