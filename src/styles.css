@@ -69,7 +69,7 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .brand { font-weight: 700; font-size: 17px; letter-spacing: -0.02em; margin-right: 8px; white-space: nowrap; }
 .title { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30vw; margin-right: 6px; }
 .spacer { flex: 1; }
-.progress { position: absolute; top: var(--bar); left: 0; right: 0; height: 3px; z-index: 30; }
+.progress { position: absolute; top: 100%; left: 0; right: 0; height: 3px; z-index: 30; }
 .progress span { display: block; height: 100%; background: var(--ink); transition: width 0.15s; }
 
 .menu-wrap { position: relative; }
@@ -445,6 +445,33 @@ details.more[open] summary { margin-bottom: 12px; }
 .toolbar + .grid { padding-top: 20px; }
 .toolbar + .inventory, .toolbar + .sources { padding-top: 20px; }
 
+/* ---- project details (name button + panel) ------------------------------- */
+.pd-wrap { position: relative; min-width: 0; }
+.pd-btn { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 10px; margin-left: -10px; border-radius: 10px; }
+.pd-btn:hover, .pd-btn.on { background: var(--soft); }
+.pd-btn .title { margin: 0; max-width: 24vw; }
+.pd-phase { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: #2F5BFF; color: #fff; letter-spacing: 0.02em; }
+.pd-caret { display: grid; color: var(--muted); transform: rotate(90deg); transition: transform 0.15s; }
+.pd-btn.on .pd-caret { transform: rotate(-90deg); }
+.pd-panel {
+  position: absolute; top: calc(100% + 8px); left: -10px; width: 380px; max-height: calc(100vh - var(--bar) - 24px); overflow: auto;
+  background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 50px rgba(0, 0, 0, 0.12); padding: 18px; z-index: 60;
+}
+.pd-field { display: grid; gap: 6px; }
+.pd-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+.pd-phases { display: flex; flex-wrap: wrap; gap: 6px; }
+.pd-phases .chip.on { background: #2F5BFF; border-color: #2F5BFF; color: #fff; }
+.pd-team { display: grid; gap: 6px; }
+.pd-team:empty { display: none; }
+.pd-member { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
+.form .pd-member input { height: 36px; font-size: 13px; }
+.pd-panel .inv-add-inline { justify-self: start; padding-left: 0; }
+@media (min-width: 761px) {
+  .project .topbar { position: relative; }
+  .project .topbar .view-seg { position: absolute; left: 50%; transform: translateX(-50%); }
+  .project .topbar .pd-btn .title { max-width: calc(50vw - 300px); }
+}
+
 /* ---- sources grid ---------------------------------------------------------- */
 .sources { padding: 12px 28px 28px; flex: 1; }
 .sources .inv-tools { margin-bottom: 14px; }
@@ -543,6 +570,15 @@ details.more[open] summary { margin-bottom: 12px; }
   .lbl { display: none; }
   .btn { padding: 0 10px; }
   .title { max-width: 26vw; font-size: 14px; }
+  .project .topbar { height: auto; flex-wrap: wrap; padding: 6px 8px 8px; row-gap: 4px; }
+  .project .topbar > .icon-btn, .project .topbar > .btn, .project .topbar .menu-wrap { margin-top: 2px; }
+  .project .pd-wrap { flex: 1; }
+  .project .pd-btn { margin-left: 0; padding: 0 6px 0 8px; max-width: 100%; }
+  .project .pd-btn .title { max-width: none; }
+  .project .topbar .spacer { display: none; }
+  .project .view-seg { order: 10; flex-basis: 100%; display: flex; }
+  .project .view-seg button { flex: 1; }
+  .pd-panel { position: fixed; top: calc(var(--bar) + 6px); left: 8px; right: 8px; width: auto; }
   .seg button { padding: 0 9px; font-size: 13px; }
   .hero-stats { gap: 18px 28px; padding: 20px 16px 4px; }
   .hero-stats b { font-size: 26px; }
