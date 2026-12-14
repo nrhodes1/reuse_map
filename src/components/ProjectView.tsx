@@ -199,6 +199,14 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model]);
 
+  // anything selected anywhere (model, map, lists) opens a collapsed side panel
+  useEffect(() => {
+    if (sel || selEl != null || selSrc) {
+      localStorage.setItem('dock', 'open');
+      setDockOpen(true);
+    }
+  }, [sel, selEl, selSrc]);
+
   // ---- map data -----------------------------------------------------------------------
   const { points, routes } = useMemo(() => {
     const points: MapPoint[] = [];
