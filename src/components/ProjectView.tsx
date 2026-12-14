@@ -372,6 +372,7 @@ export default function ProjectView({ project, initialMaterial }: { project: Pro
 
             <div className={`legend ${legendOpen ? '' : 'closed'}`}>
               <button className="legend-toggle" onClick={() => setLegendOpen(!legendOpen)} aria-label="Sources">
+                <span className="legend-label">Sources</span>
                 {sourcesUsed.map((s) => (
                   <Dot key={s.source_id} color={hiddenSrc.has(s.source_id) ? '#ddd' : sourceColor(s.source_id)} size={9} />
                 ))}
