@@ -450,7 +450,9 @@ details.more[open] summary { margin-bottom: 12px; }
 .pd-btn { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 10px; margin-left: -10px; border-radius: 10px; }
 .pd-btn:hover, .pd-btn.on { background: var(--soft); }
 .pd-btn .title { margin: 0; max-width: 24vw; }
-.pd-phase { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: #2F5BFF; color: #fff; letter-spacing: 0.02em; }
+.pd-phase { flex: none; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: rgba(47, 91, 255, 0.12); color: #2F5BFF; letter-spacing: 0.02em; }
+.card-title { min-width: 0; }
+.card-title h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pd-caret { display: grid; color: var(--muted); transform: rotate(90deg); transition: transform 0.15s; }
 .pd-btn.on .pd-caret { transform: rotate(-90deg); }
 .pd-panel {
