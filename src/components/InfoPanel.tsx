@@ -8,6 +8,7 @@ import { materialLink, qrDataUrl } from '../lib/print';
 import { Dot, Icon, Stat } from './ui';
 import { Photo } from './InventoryBits';
 import { go } from '../lib/nav';
+import { projectStatus } from '../lib/resolve';
 
 interface Props {
   project: Project;
@@ -66,6 +67,7 @@ export default function InfoPanel({ project, material: m, element, siblings, onS
         <div>
           <div className="eyebrow">{m.material_id}</div>
           <h3>{m.name}</h3>
+          <ProjectStatus project={project} m={m} />
         </div>
         <button className="icon-btn" onClick={onClose} aria-label="Close">
           <Icon name="close" />
@@ -218,5 +220,15 @@ function FactRow({ k, v }: { k: string; v: string }) {
         )}
       </dd>
     </>
+  );
+}
+
+function ProjectStatus({ project, m }: { project: Project; m: Material }) {
+  const st = projectStatus(project, m);
+  return (
+    <span className={`pill tone-${st.tone} info-status`}>
+      <i />
+      {st.label}
+    </span>
   );
 }

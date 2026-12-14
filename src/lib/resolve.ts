@@ -27,3 +27,16 @@ export function resolveProject(p: ProjectRecord, inv: Inventory): Project {
   const used = new Set(materials.flatMap((m) => [m.source_id, m.via_depot_id ?? '']));
   return { ...p, materials, sources: inv.sources.filter((s) => used.has(s.source_id)) };
 }
+
+export type ProjectTone = 'in_building' | 'reserved' | 'installed';
+
+/**
+ * Where a material stands for this project: still in its source building,
+ * reserved (taken out, waiting), or installed (tagged in this project's model).
+ */
+export function projectStatus(p: Project, m: Material, inModel?: Set<string> | null): { tone: ProjectTone; label: string } {
+  const installed = inModel ? inModel.has(m.material_id) : (p.tagged ?? []).includes(m.material_id);
+  if (installed) return { tone: 'installed', label: 'Installed' };
+  if (m.raw.status === 'in_building') return { tone: 'in_building', label: 'In building' };
+  return { tone: 'reserved', label: 'Reserved' };
+}
