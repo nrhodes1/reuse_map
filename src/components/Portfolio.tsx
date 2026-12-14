@@ -20,19 +20,6 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
   const [picking, setPicking] = useState(false);
   const [active, setActive] = useState<string | null>(null);
 
-  const all = useMemo(() => {
-    let materials = 0, net = 0, saved = 0;
-    const sources = new Set<string>();
-    for (const p of projects) {
-      const t = totals(p);
-      materials += t.materials;
-      net += t.netKg;
-      saved += t.costSaved;
-      p.materials.forEach((m) => sources.add(m.source_id));
-    }
-    return { materials, net, saved, sources: sources.size };
-  }, [projects]);
-
   const { points, routes } = useMemo(() => {
     const points: MapPoint[] = [];
     const routes: MapRoute[] = [];
@@ -80,28 +67,18 @@ export default function Portfolio({ projects, tab }: { projects: Project[]; tab:
           <button className={view === 'projects' ? 'on' : ''} onClick={() => go('/')}>
             Projects
           </button>
-          <button className={view === 'inventory' ? 'on' : ''} onClick={() => go('/inventory')}>
-            Inventory
-          </button>
           <button className={view === 'sources' ? 'on' : ''} onClick={() => go('/sources')}>
             Sources
+          </button>
+          <button className={view === 'inventory' ? 'on' : ''} onClick={() => go('/inventory')}>
+            Inventory
           </button>
         </div>
         <div className="spacer" />
         {/* top right is kept for the profile button */}
       </header>
 
-      {view === 'projects' || view === 'map' ? (
-        <section className="hero-stats">
-          <div><b>{projects.length}</b><span>Projects</span></div>
-          <div><b>{all.materials}</b><span>Reused materials</span></div>
-          <div><b>{all.sources}</b><span>Sources</span></div>
-          <div><b>{fmt.kg(all.net)}</b><span>CO₂e saved</span></div>
-          <div><b>{fmt.money(all.saved)}</b><span>Cost saved</span></div>
-        </section>
-      ) : null}
-
-      <div className={`page-actions${view === 'projects' ? '' : ' first'}`}>
+      <div className="page-actions first">
         {view === 'inventory' ? (
           <button className="btn primary" onClick={() => setPicking(true)} disabled={!inv.sources.some((s) => s.type !== 'depot')}>
             <Icon name="plus" /> Material

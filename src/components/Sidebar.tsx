@@ -9,8 +9,8 @@ export type Tab = 'projects' | 'inventory' | 'sources' | 'map';
 
 const NAV: [Tab, string, string, string][] = [
   ['projects', 'Projects', 'grid', '/'],
-  ['inventory', 'Inventory', 'box', '/inventory'],
   ['sources', 'Sources', 'building', '/sources'],
+  ['inventory', 'Inventory', 'box', '/inventory'],
   ['map', 'Map', 'map', '/map'],
 ];
 

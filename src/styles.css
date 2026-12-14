@@ -103,7 +103,7 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .dots { display: flex; gap: 4px; }
 .card.new { border-style: dashed; display: grid; place-items: center; min-height: 260px; color: var(--muted); }
 .card.new:hover { color: var(--ink); }
-.portfolio-map { flex: 1; position: relative; min-height: 420px; margin: 16px 28px 28px; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); }
+.portfolio-map { flex: 1; position: relative; min-height: 420px; margin: 28px; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); }
 .foot { padding: 0 28px 28px; }
 
 /* ---- forms / modal ------------------------------------------------------------ */
