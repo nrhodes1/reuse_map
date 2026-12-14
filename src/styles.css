@@ -477,11 +477,12 @@ details.more[open] summary { margin-bottom: 12px; }
     display: flex; flex-direction: column; position: fixed; left: 0; top: 0; bottom: 0; width: var(--w); z-index: 60;
     background: #fff; border-right: 1px solid var(--line); padding: 18px 12px 16px; gap: 4px;
   }
-  .sidebar .mini { display: none; }
-  .side-brand { font-weight: 700; font-size: 18px; letter-spacing: -0.02em; text-align: left; padding: 4px 12px 22px; white-space: nowrap; }
+  /* logo box is 44px wide in both states, so the logo stays put when the sidebar collapses */
+  .side-brand { display: flex; align-items: center; height: 44px; margin-bottom: 14px; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; white-space: nowrap; }
+  .side-logo { width: 44px; height: 44px; display: grid; place-items: center; color: #2F5BFF; flex: none; }
   .side-nav { display: grid; gap: 2px; }
   .side-item {
-    display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border-radius: 10px;
+    display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 10px;
     font-weight: 500; color: #555; text-align: left; white-space: nowrap;
   }
   .side-item:hover { background: var(--soft); color: var(--ink); }
@@ -500,24 +501,20 @@ details.more[open] summary { margin-bottom: 12px; }
   .project .topbar > .icon-btn:first-child { display: none; }
 
   /* icon rail: narrower laptops, and always beside the 3D model */
-  .sidebar.rail { padding: 18px 10px 16px; align-items: center; }
+  .sidebar.rail { align-items: flex-start; }
   .sidebar.rail .full { display: none; }
   .sidebar.rail [data-tip], .sidebar.rail .side-item { position: relative; }
   .sidebar.rail [data-tip]:hover::after { content: attr(data-tip); }
-  .sidebar.rail .mini { display: grid; color: #2F5BFF; }
-  .sidebar.rail .side-brand { padding: 2px 0 20px; }
   .sidebar.rail .side-item { width: 44px; height: 44px; padding: 0; justify-content: center; }
   .sidebar.rail .side-sync { align-items: center; }
   .sidebar.rail .side-sync i { margin: 0; }
 }
 @media (min-width: 1024px) and (max-width: 1279px) {
   .shell { --w: 68px; }
-  .sidebar { padding: 18px 10px 16px; align-items: center; }
+  .sidebar { align-items: flex-start; }
   .sidebar .full { display: none; }
   .sidebar [data-tip], .sidebar .side-item { position: relative; }
   .sidebar [data-tip]:hover::after { content: attr(data-tip); }
-  .sidebar .mini { display: grid; color: #2F5BFF; }
-  .side-brand { padding: 2px 0 20px; }
   .side-item { width: 44px; height: 44px; padding: 0; justify-content: center; }
   .side-sync { align-items: center; }
   .side-sync i { margin: 0; }
