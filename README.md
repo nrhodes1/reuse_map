@@ -31,7 +31,7 @@ The basemap is [OpenFreeMap](https://openfreemap.org) (OpenStreetMap data): free
 
 ### On site
 
-1. **+ Source** → name (the code is suggested), *Use my location*, contacts, photos.
+1. **Sources → + Source** → name (the code is suggested), *Use my location*, contacts, photos.
 2. **+ Material** → photos first, then division and section, quantity and unit, condition. Save.
 3. The ID is shown large: write it on the material. **Label** prints QR stickers that open the record.
 

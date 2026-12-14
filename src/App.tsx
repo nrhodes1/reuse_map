@@ -56,7 +56,14 @@ export default function App() {
     else page = <MaterialPage id={parts[2]} projects={projects} />;
   }
 
-  const tab = parts[0] === 'map' ? 'map' : parts[0] === 'inventory' ? 'inventory' : 'projects';
+  const tab =
+    parts[0] === 'map'
+      ? 'map'
+      : parts[0] === 'sources' || (parts[0] === 'inventory' && (parts[1] === 'new' || (parts[1] === 's' && parts[3] !== 'new')))
+        ? 'sources'
+        : parts[0] === 'inventory'
+          ? 'inventory'
+          : 'projects';
   // The 3D model wants the room: the sidebar shrinks to icons there.
   const inModel = parts[0] === 'p' && !!page;
   return (

@@ -431,6 +431,30 @@ details.more[open] summary { margin-bottom: 12px; }
 .steps { margin: 0 0 14px; padding-left: 20px; display: grid; gap: 10px; line-height: 1.5; }
 .pin-stock { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--c); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); }
 
+/* ---- sources grid ---------------------------------------------------------- */
+.sources { padding: 12px 28px 28px; flex: 1; }
+.sources .inv-tools { margin-bottom: 14px; }
+.src-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+.src-card {
+  display: flex; flex-direction: column; text-align: left; border: 1px solid var(--line); border-radius: var(--r);
+  overflow: hidden; background: #fff; transition: border-color 0.12s;
+}
+.src-card:hover { border-color: var(--ink); }
+.src-card.new { border-style: dashed; display: grid; place-items: center; min-height: 240px; color: var(--muted); }
+.src-card.new:hover { color: var(--ink); }
+.src-photo {
+  aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden;
+  background: color-mix(in srgb, var(--c) 13%, white); color: var(--c);
+}
+.src-photo img { width: 100%; height: 100%; object-fit: cover; }
+.src-photo b { font-size: 34px; letter-spacing: 0.02em; }
+.src-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 12px 14px 14px; }
+.src-name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src-addr { padding-left: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src-stats { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.src-stats b { color: var(--ink); }
+.src-stats .pill { height: 22px; }
+
 /* ---- sidebar (desktop) ----------------------------------------------------- */
 .shell, .main { height: 100%; }
 .sidebar { display: none; }
@@ -514,6 +538,14 @@ details.more[open] summary { margin-bottom: 12px; }
   .tools { top: 8px; right: 8px; }
   .import { grid-template-columns: 1fr; }
   .inventory { padding: 10px 12px 0; }
+  .sources { padding: 10px 12px 28px; }
+  .src-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .src-card.new { min-height: 160px; }
+  .src-photo b { font-size: 24px; }
+  .src-body { padding: 10px 10px 12px; }
+  .src-name { font-size: 14px; }
+  .src-addr { padding-left: 0; }
+  .src-stats { gap: 8px; font-size: 12px; flex-wrap: wrap; }
   .page-actions { padding: 14px 16px 0; }
   .page-actions .btn { height: 40px; padding: 0 16px; }
   .inv-tools { display: grid; grid-template-columns: 1fr 1fr; }

@@ -70,6 +70,7 @@ const paths: Record<string, ReactNode> = {
   chevron: <path d="M9 5l7 7-7 7" />,
   grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
   map: <path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />,
+  building: <path d="M5 20V5l7-2 7 2v15M3 20h18M10 20v-4h4v4M9 8h1.5M13.5 8H15M9 12h1.5M13.5 12H15" />,
   box: (
     <>
       <path d="M4 7l8-4 8 4v10l-8 4-8-4z" />

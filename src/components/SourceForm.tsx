@@ -26,7 +26,7 @@ export default function SourceForm({ code: editing }: { code?: string }) {
   const f = (k: string) => (e: { target: { value: string } }) => setRow((r) => ({ ...r, [k]: e.target.value }));
   const autoCode = !codeTouched && row.name ? newSourceCode(row.name) : code;
   const finalCode = codeTouched ? code : autoCode;
-  const back = editing ? `/inventory/s/${encodeURIComponent(editing)}` : '/inventory';
+  const back = editing ? `/inventory/s/${encodeURIComponent(editing)}` : '/sources';
 
   const here = () => {
     if (!navigator.geolocation) return toast('Location not available');
@@ -192,7 +192,7 @@ export default function SourceForm({ code: editing }: { code?: string }) {
                 const n = inv.materials.filter((m) => m.source_id === editing).length;
                 if (confirm(`Delete ${prev!.name}${n ? ` and its ${n} materials` : ''}?${isDemo(prev) ? '' : ' This removes them from the shared Inventory.'}`)) {
                   deleteSource(editing);
-                  go('/inventory');
+                  go('/sources');
                 }
               }}
             >
